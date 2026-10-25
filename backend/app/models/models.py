@@ -499,7 +499,7 @@ class AuditLog(Base):
     __tablename__ = "audit_log"
 
     id = Column(Integer, primary_key=True, index=True)
-    case_id = Column(Integer, ForeignKey("cases.id", ondelete="CASCADE"), nullable=False)
+    case_id = Column(Integer, ForeignKey("cases.id", ondelete="CASCADE"), nullable=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     action = Column(String(100), nullable=False)
     from_state = Column(String(50), nullable=True)
@@ -685,6 +685,67 @@ class OutbreakNotified(Base):
 
     outbreak = relationship("Outbreak", back_populates="notifications")
     user = relationship("User")
+
+
+class AgronomistApplication(Base):
+    __tablename__ = "agronomist_applications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    full_name = Column(String(255), nullable=False)
+    email = Column(String(255), nullable=False, index=True)
+    qualification = Column(String(255), nullable=False)
+    experience = Column(Text, nullable=False)
+    country_code = Column(String(10), default="+91", nullable=False)
+    mobile_no = Column(String(50), nullable=False)
+    resume_path = Column(String(500), nullable=True)
+    resume_filename = Column(String(255), nullable=True)
+    dob = Column(String(50), nullable=True)
+    status = Column(String(50), default="pending", nullable=False, index=True)  # pending, approved, hold, rejected
+    reviewed_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    review_notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow, nullable=False)
+
+    reviewer = relationship("User", foreign_keys=[reviewed_by])
+
+
+# -----------------------------
+# FAQ Assistant Models
+# -----------------------------
+class FAQEntry(Base):
+    __tablename__ = "faq_entries"
+
+    id = Column(String(50), primary_key=True)
+    category_id = Column(String(50), nullable=False)
+    category_name = Column(String(255), nullable=False)
+    data = Column(JSON, nullable=False)
+    reviewed = Column(JSON, nullable=False, default=lambda: {"en": True, "hi": False, "kn": False})
+    sort_order = Column(Integer, default=0, nullable=False)
+    active = Column(Boolean, default=True, nullable=False)
+    updated_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow, nullable=False)
+
+    updater = relationship("User", foreign_keys=[updated_by])
+
+
+class FAQQuery(Base):
+    __tablename__ = "faq_queries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    question = Column(String(300), nullable=False)
+    detected_lang = Column(String(10), nullable=False)
+    status = Column(String(20), nullable=False)  # answered | suggested | not_found | emergency
+    matched_faq_id = Column(String(50), ForeignKey("faq_entries.id", ondelete="SET NULL"), nullable=True)
+    method = Column(String(20), nullable=True)  # local | llm | safety
+    score = Column(Float, default=0.0, nullable=False)
+    helpful = Column(Boolean, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True, nullable=False)
+
+    user = relationship("User", foreign_keys=[user_id])
+    matched_faq = relationship("FAQEntry", foreign_keys=[matched_faq_id])
+
 
 
 

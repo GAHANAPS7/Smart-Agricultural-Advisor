@@ -166,6 +166,44 @@ export const notificationsApi = {
     return apiClient<AdminNotificationLogResponse>(`/admin/notification-log${qs}`);
   },
 
+  async getChannelStatus(): Promise<{
+    email: { configured: boolean; provider: string; from_address?: string };
+    sms: { configured: boolean; mode: string; provider: string; default_country_code: string };
+    whatsapp: { configured: boolean; provider: string };
+  }> {
+    if (USE_MOCKS) {
+      return {
+        email: { configured: true, provider: 'smtp.gmail.com', from_address: 'demo@agriadvisor.ai' },
+        sms: { configured: false, mode: 'simulated', provider: 'Console Simulator', default_country_code: '+91' },
+        whatsapp: { configured: false, provider: 'Unconfigured' },
+      };
+    }
+    return apiClient('/notifications/channels/status');
+  },
+
+  async sendUserTestNotification(channel: 'email' | 'sms' | 'whatsapp'): Promise<{
+    status: string;
+    channel: string;
+    recipient?: string;
+    error?: string;
+    notification_id?: number;
+    mode?: string;
+    message?: string;
+  }> {
+    if (USE_MOCKS) {
+      return {
+        status: 'sent',
+        channel,
+        recipient: channel === 'email' ? 'demo@farmer.com' : '+919876543210',
+        message: `Mock test message dispatched on ${channel}`,
+      };
+    }
+    return apiClient('/notifications/test', {
+      method: 'POST',
+      body: JSON.stringify({ channel }),
+    });
+  },
+
   async sendTestNotification(channel: string): Promise<{ status: string; channel: string; error?: string }> {
     if (USE_MOCKS) {
       return { status: 'sent', channel };

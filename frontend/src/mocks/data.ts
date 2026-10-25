@@ -6,6 +6,8 @@ export interface Farm {
   totalAcreage: number;
   primaryCrops: string[];
   irrigationSystem: string;
+  latitude?: number;
+  longitude?: number;
   fields: {
     id: string;
     name: string;

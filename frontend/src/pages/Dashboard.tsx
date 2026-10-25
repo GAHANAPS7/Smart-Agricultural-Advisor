@@ -21,6 +21,7 @@ import { dashboardApi, type DashboardSummary } from '@/api/dashboardApi';
 import { casesApi } from '@/api/casesApi';
 import { StatusBadge } from '@/components/StatusBadge';
 import { WeatherCard } from '@/components/WeatherCard';
+import { FirstTimeLocationModal } from '@/components/FirstTimeLocationModal';
 import { alertsApi, type WeatherAlertItem } from '@/api/alertsApi';
 import { outbreaksApi, type NearbyOutbreakAlert } from '@/api/outbreaksApi';
 import { analyticsApi, type AdminAnalyticsData } from '@/api/analyticsApi';
@@ -38,8 +39,19 @@ export const Dashboard: React.FC = () => {
   const [farmerFarmId, setFarmerFarmId] = useState<number | null>(null);
   const [adminAnalytics, setAdminAnalytics] = useState<AdminAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showFirstTimeLocation, setShowFirstTimeLocation] = useState(false);
 
   const role = user?.role || 'farmer';
+
+  useEffect(() => {
+    if (role === 'farmer' && user?.id) {
+      const configuredKey = `farmer_loc_configured_${user.id}`;
+      const isConfigured = localStorage.getItem(configuredKey);
+      if (!isConfigured) {
+        setShowFirstTimeLocation(true);
+      }
+    }
+  }, [role, user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -147,6 +159,17 @@ export const Dashboard: React.FC = () => {
 
     return (
       <div className="space-y-6 pb-12">
+        {/* First-time login device location capture modal */}
+        <FirstTimeLocationModal
+          isOpen={showFirstTimeLocation}
+          onClose={() => setShowFirstTimeLocation(false)}
+          onLocationSaved={() => {
+            if (farmerFarmId) {
+              alertsApi.getFarmForecast(farmerFarmId).catch(() => {});
+            }
+          }}
+        />
+
         {/* Nearby Regional Outbreak Text Alert Banner */}
         {nearbyAlerts.length > 0 && (
           <div className="space-y-2">

@@ -209,6 +209,27 @@ def evaluate_forecast_rules(forecast_data: Dict[str, Any], rules_cfg: Optional[D
             },
         })
 
+    # 7. Rule: Rain forecast in the next 48 hours
+    next_48h_days = daily[:2]
+    rain_48h_matches = [
+        d for d in next_48h_days
+        if float(d.get("precipitation_mm", 0.0)) >= 1.0 or int(d.get("precipitation_probability_pct", 0)) >= 40
+    ]
+    if rain_48h_matches:
+        first_rain = rain_48h_matches[0]
+        precip_mm = round(float(first_rain.get("precipitation_mm", 0.0)), 1)
+        prob = int(first_rain.get("precipitation_probability_pct", 0))
+        alerts.append({
+            "rule": "rain_forecast_48h",
+            "severity": "high" if precip_mm >= 20.0 else "warning",
+            "start_date": first_rain["date"],
+            "params": {
+                "date": first_rain["date"],
+                "mm": precip_mm,
+                "probability": prob,
+            },
+        })
+
     return alerts
 
 

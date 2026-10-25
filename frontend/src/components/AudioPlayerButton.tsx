@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next';
 interface AudioPlayerButtonProps {
   audioUrl?: string;
   speechText?: string;
+  lang?: string;
   className?: string;
 }
 
 export const AudioPlayerButton: React.FC<AudioPlayerButtonProps> = ({
   audioUrl,
   speechText,
+  lang = 'en',
   className = '',
 }) => {
   const { t } = useTranslation();
@@ -75,6 +77,7 @@ export const AudioPlayerButton: React.FC<AudioPlayerButtonProps> = ({
     if ('speechSynthesis' in window && speechText) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(speechText);
+      utterance.lang = lang === 'hi' ? 'hi-IN' : lang === 'kn' ? 'kn-IN' : 'en-IN';
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
       utterance.onend = () => setIsPlaying(false);

@@ -78,6 +78,7 @@ from app.sensors.parser import parse_sensor_pdf
 from app.sensors.generator import generate_sensor_pdf
 from app.sensors.summary import compute_sensor_summary
 from app.sensors.interpret import interpret_sensor_data
+from app.services.alerts_engine import check_farm_weather_alerts, get_assigned_agronomists_for_farm
 
 logger = logging.getLogger("agriadvisor.cases")
 
@@ -1598,6 +1599,46 @@ def get_sample_sensor_report(
     )
 
 
+@router.post("/sensor-report/parse")
+@router.post("/cases/sensor-report/parse")
+async def parse_sensor_report_preview(
+    file: UploadFile = File(...),
+    crop: Optional[str] = "corn",
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Parses a simulated field sensor report PDF without requiring an existing case.
+    Used for instant parsing, analysis and validation in the New Case wizard.
+    """
+    pdf_bytes = await file.read()
+    try:
+        parse_res = parse_sensor_pdf(pdf_bytes, filename=file.filename, save_to_uploads=False)
+    except ValueError as val_err:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(val_err),
+        )
+
+    summary = compute_sensor_summary(
+        parse_res["readings"],
+        submission_time=datetime.datetime.now(datetime.timezone.utc),
+    )
+    interpretation = interpret_sensor_data(summary, crop=crop or "default")
+
+    return {
+        "parse_report": {
+            "rows_ok": parse_res["rows_ok"],
+            "rows_dropped": parse_res["rows_dropped"],
+            "warnings": parse_res["warnings"],
+            "missing_columns": parse_res["missing_columns"],
+            "needs_confirmation": parse_res["needs_confirmation"],
+            "parse_method": parse_res.get("parse_method", "table"),
+        },
+        "summary": summary,
+        "interpretation": interpretation,
+    }
+
+
 @router.put("/fields/{id}/location")
 async def update_field_location(
     id: Union[int, str],
@@ -1670,6 +1711,7 @@ async def update_field_location(
             farm.longitude = lng
 
     # Fill fields.timezone from Open-Meteo
+    w_res = None
     try:
         w_res = await fetch_open_meteo_weather(lat, lng)
         if w_res and w_res.get("timezone"):
@@ -1680,6 +1722,42 @@ async def update_field_location(
     db.commit()
     db.refresh(field)
 
+    # 1. Trigger proactive real-time weather check & extreme condition alerts
+    if farm:
+        try:
+            await check_farm_weather_alerts(db, farm, force=True)
+        except Exception as alert_err:
+            logger.warning(f"Field location weather alerts check error: {alert_err}")
+
+    # 2. Real-time weather prediction sent to agronomist
+    try:
+        agronomists = get_assigned_agronomists_for_farm(db, farm.id) if farm else []
+        if not agronomists:
+            agronomists = db.query(User).filter(User.role == "agronomist", User.active == True).limit(5).all()
+
+        cur_temp = w_res.get("temperature", 26) if w_res else 26
+        cur_rainfall = w_res.get("rainfall_7d_mm", 0) if w_res else 0
+        farmer_name = current_user.full_name or current_user.username or "Farmer"
+        farm_name = farm.name if farm else "Farm Field"
+
+        for agro in agronomists:
+            notify(
+                event="weather_alert",
+                user=agro,
+                payload={
+                    "farm_name": farm_name,
+                    "condition": f"Live Weather Prediction: {cur_temp}°C, 7-Day Rain: {cur_rainfall}mm (Field at {lat:.3f}, {lng:.3f} selected by {farmer_name})",
+                    "severity": "info",
+                    "date": datetime.date.today().isoformat(),
+                    "case_number": f"Field-{field.id}",
+                    "case_url": f"/alerts?farm_id={farm.id if farm else 1}",
+                },
+                db=db,
+                case_id=None,
+            )
+    except Exception as send_err:
+        logger.warning(f"Failed to dispatch real-time weather to agronomist: {send_err}")
+
     return {
         "id": field.id,
         "name": field.name,
@@ -1689,6 +1767,80 @@ async def update_field_location(
         "location_source": field.location_source,
         "location_updated_at": field.location_updated_at,
         "timezone": field.timezone,
+        "weather": w_res,
+    }
+
+
+@router.post("/fields/{id}/share-weather")
+async def share_field_weather_to_agronomist(
+    id: Union[int, str],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Explicitly triggers real-time weather forecasting for the field location
+    and sends the weather prediction to assigned/active agronomists.
+    """
+    target_id: Optional[int] = None
+    if isinstance(id, int):
+        target_id = id
+    elif str(id).isdigit():
+        target_id = int(id)
+    else:
+        digits = "".join(c for c in str(id) if c.isdigit())
+        if digits:
+            target_id = int(digits)
+
+    field = None
+    if target_id is not None:
+        field = db.query(Field).filter(Field.id == target_id).first()
+    if not field:
+        field = db.query(Field).first()
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+
+    lat = field.lat or (field.farm.latitude if field.farm else None) or 12.5244
+    lng = field.lng or (field.farm.longitude if field.farm else None) or 76.8958
+
+    weather_data = await fetch_open_meteo_weather(float(lat), float(lng))
+    farm = field.farm
+
+    # Run check for weather alerts
+    if farm:
+        await check_farm_weather_alerts(db, farm, force=True)
+
+    agronomists = get_assigned_agronomists_for_farm(db, farm.id) if farm else []
+    if not agronomists:
+        agronomists = db.query(User).filter(User.role == "agronomist", User.active == True).limit(5).all()
+
+    cur_temp = weather_data.get("temperature", 26) if weather_data else 26
+    rain_7d = weather_data.get("rainfall_7d_mm", 0) if weather_data else 0
+    farmer_name = current_user.full_name or current_user.username or "Farmer"
+    farm_name = farm.name if farm else "Farm Field"
+
+    count_sent = 0
+    for agro in agronomists:
+        notify(
+            event="weather_alert",
+            user=agro,
+            payload={
+                "farm_name": farm_name,
+                "condition": f"Live Weather Prediction: {cur_temp}°C, 7-Day Rain: {rain_7d}mm (Location: {lat:.3f}, {lng:.3f} selected by {farmer_name})",
+                "severity": "info",
+                "date": datetime.date.today().isoformat(),
+                "case_number": f"Field-{field.id}",
+                "case_url": f"/alerts?farm_id={farm.id if farm else 1}",
+            },
+            db=db,
+            case_id=None,
+        )
+        count_sent += 1
+
+    return {
+        "status": "success",
+        "message": f"Real-time weather prediction sent to {count_sent} agronomist(s).",
+        "weather": weather_data,
+        "field_id": field.id,
     }
 
 

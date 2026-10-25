@@ -76,6 +76,13 @@ class Settings(BaseSettings):
         "http://localhost:8080",
     ]
 
+    # FAQ Assistant
+    FAQ_TRANSLATE_MODEL: str = ""
+    FAQ_MATCH_HIGH: float = 0.55
+    FAQ_MATCH_LOW: float = 0.30
+    FAQ_MARGIN: float = 0.08
+    EMERGENCY_NUMBER: str = "112"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

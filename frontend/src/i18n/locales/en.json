@@ -29,8 +29,11 @@
     "alerts": "Alerts",
     "analytics": "Analytics",
     "notifications": "Notifications",
+    "notificationsAndAlerts": "Notifications & Alerts",
     "settings": "Settings",
     "outbreakMap": "Outbreak Map",
+    "help": "Help",
+    "faqManager": "FAQ Manager",
     "logout": "Log Out"
   },
   "roles": {
@@ -531,6 +534,92 @@
     "noOutbreaks": "No outbreaks detected in this view.",
     "markResolved": "Mark resolved",
     "regionalAlert": "Regional Alert"
+  },
+  "help": {
+    "title": "Help & FAQ",
+    "subtitle": "Get instant answers to your questions in your language, readable and listenable.",
+    "askTitle": "Ask your question",
+    "askPlaceholder": "Type your question here (or click microphone to speak)...",
+    "askButton": "Ask",
+    "asking": "Searching...",
+    "examples": "Example questions:",
+    "example1": "How do I record a voice note?",
+    "example2": "How to take photo?",
+    "example3": "How do I reset my password?",
+    "example4": "How to safely spray pesticides?",
+    "listen": "Listen",
+    "stop": "Stop Audio",
+    "wasHelpful": "Was this helpful?",
+    "helpfulYes": "Yes",
+    "helpfulNo": "No",
+    "thanksFeedback": "Thank you for your feedback!",
+    "relatedQuestions": "Related questions",
+    "autoTranslatedBadge": "Translated automatically, an expert may review it",
+    "emergencyTitle": "Emergency Medical Alert — Chemical Exposure",
+    "emergencyCall": "Call Emergency Now: ",
+    "emergencyGuidance": "Chemical safety guidance:",
+    "notFoundTitle": "No exact answer found",
+    "notFoundMsg": "We couldn't find a direct FAQ answer for your question. You can review the suggestions below, start a new case, or message your assigned expert.",
+    "startNewCase": "Start a new case",
+    "messageExpert": "Message my expert",
+    "browseAll": "Browse all FAQs",
+    "allCategories": "All Categories",
+    "filterPlaceholder": "Search FAQs...",
+    "noFaqsFound": "No FAQs match your search.",
+    "recordingState": "Listening... Speak clearly into your phone. Click stop when finished.",
+    "transcribing": "Transcribing speech..."
+  },
+  "adminFaq": {
+    "title": "FAQ Manager",
+    "subtitle": "Curate farmer FAQ entries, review translations, and track unanswered queries.",
+    "tabs": {
+      "faqs": "FAQs",
+      "unanswered": "Unanswered Queries",
+      "insights": "Insights & Analytics"
+    },
+    "table": {
+      "id": "ID",
+      "category": "Category",
+      "questionEn": "Question (English)",
+      "reviewed": "Reviewed Status",
+      "status": "Active Status",
+      "actions": "Actions",
+      "edit": "Edit",
+      "toggleActive": "Toggle Active"
+    },
+    "reviewedBadge": "Reviewed",
+    "machineBadge": "Automatic",
+    "modal": {
+      "editTitle": "Edit FAQ",
+      "englishTab": "English",
+      "hindiTab": "Hindi (हिन्दी)",
+      "kannadaTab": "Kannada (ಕನ್ನಡ)",
+      "category": "Category Name",
+      "question": "Question",
+      "answer": "Answer",
+      "paraphrases": "Paraphrases (comma-separated)",
+      "romanized": "Romanized typed forms (comma-separated)",
+      "keywords": "Keywords (comma-separated)",
+      "save": "Save Changes",
+      "cancel": "Cancel",
+      "saving": "Saving..."
+    },
+    "unanswered": {
+      "title": "Grouped Unanswered Questions",
+      "count": "Times Asked",
+      "question": "Normalized Question",
+      "language": "Detected Language",
+      "lastSeen": "Last Asked",
+      "empty": "No unanswered queries logged yet."
+    },
+    "insights": {
+      "totalQueries": "Total Queries",
+      "answeredRate": "Answered Rate",
+      "helpfulRate": "Helpful Rate",
+      "languageBreakdown": "Queries by Language",
+      "topAsked": "Top Asked FAQs",
+      "exportCsv": "Export Insights CSV"
+    }
   }
 }
 

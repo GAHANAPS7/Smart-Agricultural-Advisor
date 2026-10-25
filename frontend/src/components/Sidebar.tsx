@@ -125,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {visibleItems.map((item) => {
             const Icon = item.icon;
             const labelText = t(item.labelKey, item.defaultLabel);
-            const badge = item.to === '/alerts' ? (unreadAlerts > 0 ? unreadAlerts : undefined) : item.badge;
+            const badge = (item.to === '/notifications' || item.to === '/alerts') ? (unreadAlerts > 0 ? unreadAlerts : undefined) : item.badge;
             return (
               <NavLink
                 key={item.to}

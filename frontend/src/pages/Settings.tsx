@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Save, 
   Plus, 
@@ -12,14 +12,27 @@ import {
   Lock,
   UserCheck,
   Database,
-  RefreshCw
+  RefreshCw,
+  Navigation,
+  Loader2,
+  MapPin,
+  Mail,
+  Smartphone,
+  Send,
+  CheckCircle2,
+  XCircle,
+  Info,
+  Terminal,
+  Clock,
+  Sparkles
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore } from '@/store/useAppStore';
 import { units, type UnitSystem } from '@/lib/units';
 import { farmsApi } from '@/api/farmsApi';
+import { casesApi } from '@/api/casesApi';
 import { authApi } from '@/api/authApi';
-import { notificationsApi } from '@/api/notificationsApi';
+import { notificationsApi, type NotificationItem } from '@/api/notificationsApi';
 import { adminApi, type DemoStatusResponse } from '@/api/adminApi';
 import { auth, updatePassword } from '@/lib/firebase';
 
@@ -43,12 +56,15 @@ export const Settings: React.FC = () => {
   const [passwordMsg, setPasswordMsg] = useState<string | null>(null);
   const [updatingPassword, setUpdatingPassword] = useState(false);
 
-  const [farmName, setFarmName] = useState(currentFarm.name);
-  const [operator, setOperator] = useState(currentFarm.operator);
-  const [location, setLocation] = useState(currentFarm.location);
-  const [totalAcreage, setTotalAcreage] = useState(currentFarm.totalAcreage);
-  const [primaryCrops, setPrimaryCrops] = useState(currentFarm.primaryCrops.join(', '));
-  const [irrigation, setIrrigation] = useState(currentFarm.irrigationSystem);
+  const [operator, setOperator] = useState(user?.displayName || currentFarm.operator || '');
+  const [location, setLocation] = useState(currentFarm.location || '');
+  const [latitude, setLatitude] = useState<number | undefined>(currentFarm.latitude);
+  const [longitude, setLongitude] = useState<number | undefined>(currentFarm.longitude);
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  const [locationStatus, setLocationStatus] = useState<string | null>(null);
+  const [totalAcreage, setTotalAcreage] = useState(currentFarm.totalAcreage || 100);
+  const [primaryCrops, setPrimaryCrops] = useState((currentFarm.primaryCrops || []).join(', '));
+  const [irrigation, setIrrigation] = useState(currentFarm.irrigationSystem || '');
 
   const [threshold, setThreshold] = useState(88);
   const [requireHumanReviewAll, setRequireHumanReviewAll] = useState(false);
@@ -56,9 +72,32 @@ export const Settings: React.FC = () => {
   // Notification channel preference states
   const [prefEmail, setPrefEmail] = useState(user?.channel_prefs?.email ?? true);
   const [prefWhatsapp, setPrefWhatsapp] = useState(user?.channel_prefs?.whatsapp ?? false);
+  const [prefSms, setPrefSms] = useState(user?.channel_prefs?.sms ?? true);
   const [contactEmail, setContactEmail] = useState(user?.email || '');
   const [contactPhone, setContactPhone] = useState(user?.phone || '');
   const [savingPrefs, setSavingPrefs] = useState(false);
+
+  // Auto-save states
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
+  const isFirstMount = useRef(true);
+
+  // Channel health & testing states
+  const [channelStatus, setChannelStatus] = useState<{
+    email: { configured: boolean; provider: string; from_address?: string };
+    sms: { configured: boolean; mode: string; provider: string; default_country_code: string };
+    whatsapp: { configured: boolean; provider: string };
+  } | null>(null);
+  const [testLoading, setTestLoading] = useState<{ email?: boolean; sms?: boolean; whatsapp?: boolean }>({});
+  const [testFeedback, setTestFeedback] = useState<{
+    channel: string;
+    status: 'sent' | 'failed' | 'skipped';
+    message: string;
+    recipient?: string;
+    mode?: string;
+  } | null>(null);
+  const [recentDispatches, setRecentDispatches] = useState<NotificationItem[]>([]);
+  const [loadingDispatches, setLoadingDispatches] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -69,13 +108,56 @@ export const Settings: React.FC = () => {
   const [showResetModal, setShowResetModal] = useState(false);
   const [demoResult, setDemoResult] = useState<{ message: string; counts?: Record<string, number>; isError?: boolean } | null>(null);
 
-  useEffect(() => {
-    if (user?.role === 'admin') {
-      adminApi.getDemoStatus()
-        .then((res) => setDemoStatus(res))
-        .catch(() => setDemoStatus(null));
+  // New field modal state
+  const [isAddFieldOpen, setIsAddFieldOpen] = useState(false);
+  const [newFieldName, setNewFieldName] = useState('');
+  const [newFieldAcreage, setNewFieldAcreage] = useState(40);
+  const [newFieldSoil, setNewFieldSoil] = useState('Silt loam');
+  const [newFieldCrop, setNewFieldCrop] = useState('Corn');
+
+  const handleDetectGpsLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus('Geolocation is not supported by your device.');
+      return;
     }
-  }, [user?.role]);
+    setIsDetectingLocation(true);
+    setLocationStatus('Acquiring device GPS...');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setLatitude(lat);
+        setLongitude(lng);
+
+        try {
+          const res = await fetch(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${lat.toFixed(2)},${lng.toFixed(2)}&count=1&language=en&format=json`
+          );
+          const data = await res.json();
+          if (data && data.results && data.results.length > 0) {
+            const place = `${data.results[0].name}, ${data.results[0].country || ''}`;
+            setLocation(place);
+            setLocationStatus(`GPS acquired: ${place} (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+          } else {
+            const locStr = `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`;
+            setLocation(locStr);
+            setLocationStatus(`GPS coordinates captured: ${locStr}`);
+          }
+        } catch {
+          const locStr = `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`;
+          setLocation(locStr);
+          setLocationStatus(`GPS coordinates captured: ${locStr}`);
+        } finally {
+          setIsDetectingLocation(false);
+        }
+      },
+      (err) => {
+        setIsDetectingLocation(false);
+        setLocationStatus(`Could not detect GPS: ${err.message}. Please enter location manually.`);
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  };
 
   const handleLoadDemo = async () => {
     setShowLoadModal(false);
@@ -109,26 +191,219 @@ export const Settings: React.FC = () => {
     }
   };
 
+  // Fetch communication channel health status
+  const loadChannelStatus = async () => {
+    try {
+      const data = await notificationsApi.getChannelStatus();
+      setChannelStatus(data);
+    } catch (e) {
+      console.warn('Channel status unavailable:', e);
+    }
+  };
 
-  // New field modal state
-  const [isAddFieldOpen, setIsAddFieldOpen] = useState(false);
-  const [newFieldName, setNewFieldName] = useState('');
-  const [newFieldAcreage, setNewFieldAcreage] = useState(40);
-  const [newFieldSoil, setNewFieldSoil] = useState('Silt loam');
-  const [newFieldCrop, setNewFieldCrop] = useState('Corn');
+  // Fetch recent notification dispatches
+  const loadRecentDispatches = async () => {
+    setLoadingDispatches(true);
+    try {
+      const items = await notificationsApi.getNotifications({ limit: 10 });
+      setRecentDispatches(items);
+    } catch (e) {
+      console.warn('Recent dispatches unavailable:', e);
+    } finally {
+      setLoadingDispatches(false);
+    }
+  };
 
+  useEffect(() => {
+    loadChannelStatus();
+    loadRecentDispatches();
+  }, []);
+
+  // Sync state if user changes in store
+  useEffect(() => {
+    if (user?.displayName && !operator) {
+      setOperator(user.displayName);
+    }
+    if (user?.phone && !contactPhone) {
+      setContactPhone(user.phone);
+    }
+    if (user?.email && !contactEmail) {
+      setContactEmail(user.email);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user?.role === 'admin') {
+      adminApi.getDemoStatus()
+        .then((res) => setDemoStatus(res))
+        .catch(() => setDemoStatus(null));
+    }
+  }, [user?.role]);
+
+  // Central save function that updates both Farm and User profile seamlessly
+  const performSave = async (isManual = false) => {
+    setAutoSaveStatus('saving');
+    try {
+      // 1. Update Farm
+      const updatedFarm = await farmsApi.updateFarm(currentFarm.id, {
+        operator,
+        location,
+        latitude,
+        longitude,
+        totalAcreage,
+        primaryCrops: primaryCrops.split(',').map((c) => c.trim()).filter(Boolean),
+        irrigationSystem: irrigation,
+      });
+      setCurrentFarm(updatedFarm);
+
+      // Synchronize field location so real-time weather alerts and predictions update
+      const primaryFieldId = currentFarm.fields?.[0]?.id || 1;
+      if (latitude && longitude) {
+        try {
+          await casesApi.updateFieldLocation(primaryFieldId, {
+            lat: latitude,
+            lng: longitude,
+            source: 'gps',
+          });
+        } catch (fErr) {
+          console.warn('Field location sync on settings update:', fErr);
+        }
+      }
+
+      // 2. Update User Profile & Notification Channels in Backend
+      const profilePayload = {
+        full_name: operator,
+        email: contactEmail,
+        phone: contactPhone,
+        channel_prefs: {
+          email: prefEmail,
+          whatsapp: prefWhatsapp,
+          sms: prefSms,
+        },
+      };
+
+      try {
+        await authApi.updateProfile(profilePayload);
+      } catch {
+        // Fallback for notification-prefs
+        await notificationsApi.updateNotificationPrefs(profilePayload).catch(console.warn);
+      }
+
+      // 3. Immediately update user store so topbar, sidebar, and profile update in real time
+      if (user) {
+        const initials = (operator || user.username || 'U')
+          .split(' ')
+          .map((s) => s[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2);
+
+        setUser({
+          ...user,
+          displayName: operator || user.displayName,
+          email: contactEmail,
+          phone: contactPhone,
+          avatarInitials: initials || user.avatarInitials,
+          channel_prefs: {
+            email: prefEmail,
+            whatsapp: prefWhatsapp,
+            sms: prefSms,
+          },
+        });
+      }
+
+      setAutoSaveStatus('saved');
+      setLastSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+
+      if (isManual) {
+        setToastMessage('Settings saved and synchronized successfully!');
+        setTimeout(() => setToastMessage(null), 3000);
+      }
+    } catch (err: any) {
+      setAutoSaveStatus('error');
+      if (isManual) {
+        setToastMessage(err.message || 'Failed to save settings');
+        setTimeout(() => setToastMessage(null), 3000);
+      }
+    }
+  };
+
+  // Debounced auto-save effect
+  useEffect(() => {
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      performSave(false);
+    }, 750);
+
+    return () => clearTimeout(timer);
+  }, [
+    operator,
+    location,
+    latitude,
+    longitude,
+    totalAcreage,
+    primaryCrops,
+    irrigation,
+    prefEmail,
+    prefWhatsapp,
+    prefSms,
+    contactEmail,
+    contactPhone,
+  ]);
+
+  // Handle immediate manual save
   const handleSaveAll = async () => {
-    const updated = await farmsApi.updateFarm(currentFarm.id, {
-      name: farmName,
-      operator,
-      location,
-      totalAcreage,
-      primaryCrops: primaryCrops.split(',').map((c) => c.trim()),
-      irrigationSystem: irrigation,
-    });
-    setCurrentFarm(updated);
-    setToastMessage('Settings saved successfully!');
-    setTimeout(() => setToastMessage(null), 3000);
+    await performSave(true);
+  };
+
+  // Send interactive test notification to user's email or phone
+  const handleSendTestNotification = async (channel: 'email' | 'sms') => {
+    if (channel === 'email' && !contactEmail) {
+      setToastMessage('Please enter your contact email first.');
+      setTimeout(() => setToastMessage(null), 3000);
+      return;
+    }
+    if (channel === 'sms' && !contactPhone) {
+      setToastMessage('Please enter your contact phone number first.');
+      setTimeout(() => setToastMessage(null), 3000);
+      return;
+    }
+
+    setTestLoading((prev) => ({ ...prev, [channel]: true }));
+    setTestFeedback(null);
+    try {
+      // Ensure latest contact details are persisted first
+      await authApi.updateProfile({
+        full_name: operator,
+        email: contactEmail,
+        phone: contactPhone,
+        channel_prefs: { email: prefEmail, whatsapp: prefWhatsapp, sms: prefSms },
+      }).catch(console.warn);
+
+      const res = await notificationsApi.sendUserTestNotification(channel);
+      setTestFeedback({
+        channel,
+        status: (res.status as any) || 'sent',
+        message: res.message || `Test ${channel.toUpperCase()} successfully dispatched!`,
+        recipient: res.recipient,
+        mode: res.mode,
+      });
+
+      // Refresh delivery history
+      loadRecentDispatches();
+    } catch (err: any) {
+      setTestFeedback({
+        channel,
+        status: 'failed',
+        message: err?.message || `Failed to dispatch test ${channel}`,
+      });
+    } finally {
+      setTestLoading((prev) => ({ ...prev, [channel]: false }));
+    }
   };
 
   const handleAddField = async (e: React.FormEvent) => {
@@ -165,7 +440,8 @@ export const Settings: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${currentFarm.name.toLowerCase().replace(/\s+/g, '_')}_data.json`;
+    const safeName = (currentFarm.name || 'farm').toLowerCase().replace(/\s+/g, '_');
+    a.download = `${safeName}_data.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -179,18 +455,50 @@ export const Settings: React.FC = () => {
             {t('nav.settings', 'Settings')}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Farm profile, model preferences, units, and account configuration.
+            Farmer profile, alert channels, model preferences, and farm details.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSaveAll}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-800 hover:bg-emerald-900 text-white shadow-md transition"
-        >
-          <Save className="w-4 h-4 text-emerald-300" />
-          <span>{t('common.save', 'Save Changes')}</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {/* Live Auto-save Status Pill */}
+          <div className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 shadow-sm">
+            {autoSaveStatus === 'saving' && (
+              <>
+                <Loader2 className="w-3.5 h-3.5 text-amber-500 animate-spin" />
+                <span className="text-amber-600 dark:text-amber-400 font-medium text-[11px]">Saving changes...</span>
+              </>
+            )}
+            {autoSaveStatus === 'saved' && (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="text-emerald-700 dark:text-emerald-400 font-medium text-[11px]">
+                  All changes auto-saved {lastSavedTime ? `at ${lastSavedTime}` : ''}
+                </span>
+              </>
+            )}
+            {autoSaveStatus === 'error' && (
+              <>
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+                <span className="text-rose-600 dark:text-rose-400 font-medium text-[11px]">Auto-save failed</span>
+              </>
+            )}
+            {autoSaveStatus === 'idle' && (
+              <>
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-slate-500 dark:text-slate-400 text-[11px]">Auto-save active</span>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSaveAll}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-800 hover:bg-emerald-900 text-white shadow-md transition"
+          >
+            <Save className="w-4 h-4 text-emerald-300" />
+            <span>{t('common.save', 'Save Changes')}</span>
+          </button>
+        </div>
       </div>
 
       {toastMessage && (
@@ -200,202 +508,273 @@ export const Settings: React.FC = () => {
         </div>
       )}
 
-      {/* SECTION 1: FARM PROFILE */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm space-y-5">
-        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-3 border-b border-slate-100 dark:border-slate-800">
-          Farm Profile
-        </h3>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div>
-            <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
-              Farm Name
-            </label>
-            <input
-              type="text"
-              value={farmName}
-              onChange={(e) => setFarmName(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
-              Operator Name
-            </label>
-            <input
-              type="text"
-              value={operator}
-              onChange={(e) => setOperator(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
-              Location
-            </label>
-            <input
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
-              Total Acreage ({units.convertArea(totalAcreage, unitSystem).unit})
-            </label>
-            <input
-              type="number"
-              value={totalAcreage}
-              onChange={(e) => setTotalAcreage(parseInt(e.target.value, 10))}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
-              Primary Crops (comma separated)
-            </label>
-            <input
-              type="text"
-              value={primaryCrops}
-              onChange={(e) => setPrimaryCrops(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
-              Irrigation System
-            </label>
-            <input
-              type="text"
-              value={irrigation}
-              onChange={(e) => setIrrigation(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {/* Fields Management Table */}
-        <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Fields ({currentFarm.fields.length})
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsAddFieldOpen(true)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Add Field</span>
-            </button>
-          </div>
-
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="py-2.5 px-3">Field Name</th>
-                  <th className="py-2.5 px-3">Acreage</th>
-                  <th className="py-2.5 px-3">Soil Type</th>
-                  <th className="py-2.5 px-3">Current Crop</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                {currentFarm.fields.map((f) => (
-                  <tr key={f.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="py-2.5 px-3 font-semibold">{f.name}</td>
-                    <td className="py-2.5 px-3">{units.convertArea(f.acreage, unitSystem).label}</td>
-                    <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">{f.soilType}</td>
-                    <td className="py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        {f.currentCrop}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteField(f.id)}
-                        className="text-slate-400 hover:text-rose-600 transition p-1"
-                        title="Delete field"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* SECTION 2: MODEL PREFERENCES */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm space-y-5">
-        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-3 border-b border-slate-100 dark:border-slate-800">
-          Model Preferences
-        </h3>
-
-        <div className="space-y-4 text-xs">
-          <div>
-            <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
-              Default AI Model
-            </label>
-            <select
-              value={currentModel}
-              onChange={(e) => setCurrentModel(e.target.value)}
-              className="w-full sm:w-80 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-            >
-              <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash Lite (Free Tier - Default)</option>
-              <option value="gemini-2.5-flash">Gemini 2.5 Flash (Free Tier)</option>
-            </select>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300 mb-1">
-              <span className="font-medium">Confidence threshold for auto-approval: {threshold}%</span>
-            </div>
-            <input
-              type="range"
-              min="60"
-              max="95"
-              value={threshold}
-              onChange={(e) => setThreshold(parseInt(e.target.value, 10))}
-              className="w-full sm:w-80 accent-emerald-700 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer"
-            />
-            <p className="text-[11px] text-slate-400 mt-1">
-              Cases below this threshold require mandatory agronomist review.
-            </p>
-          </div>
-
-          {/* Require human review toggle */}
-          <div className="flex items-center justify-between pt-2">
+      {/* SECTION 1: FARM PROFILE & FARMER DETAILS (FARMER & ADMIN ONLY) */}
+      {(user?.role === 'farmer' || user?.role === 'admin' || !user?.role) && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm space-y-5">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <span className="font-semibold text-slate-900 dark:text-white block">
-                Require human review for all cases
+              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                Farmer Profile & Farm Details
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Edits save automatically to your profile, farm records, and notification routes.
+              </p>
+            </div>
+            {latitude && longitude && (
+              <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
+                <MapPin className="w-3 h-3" />
+                <span>{latitude.toFixed(4)}, {longitude.toFixed(4)}</span>
               </span>
-              <span className="text-[11px] text-slate-400">
-                Override confidence threshold — all cases go to agronomist
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                Farmer / Operator Name
+              </label>
+              <input
+                type="text"
+                value={operator}
+                onChange={(e) => setOperator(e.target.value)}
+                onBlur={() => performSave(false)}
+                placeholder="e.g. Ramesh Kumar"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              />
+              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                Syncs automatically across your user profile, dashboard, and case reports.
               </span>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer">
+
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                Contact Phone (SMS Alerts)
+              </label>
               <input
-                type="checkbox"
-                checked={requireHumanReviewAll}
-                onChange={(e) => setRequireHumanReviewAll(e.target.checked)}
-                className="sr-only peer"
+                type="text"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                onBlur={() => performSave(false)}
+                placeholder="+919876543210"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               />
-              <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600" />
-            </label>
+              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                Mobile number used for real-time weather and emergency alerts.
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                Contact Email (Reports)
+              </label>
+              <input
+                type="email"
+                value={contactEmail}
+                onChange={(e) => setContactEmail(e.target.value)}
+                onBlur={() => performSave(false)}
+                placeholder="farmer@example.com"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              />
+              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                Receives full AI diagnostic reports and agronomist reviews.
+              </span>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-slate-600 dark:text-slate-400 font-medium">
+                  Field Location
+                </label>
+                <button
+                  type="button"
+                  onClick={handleDetectGpsLocation}
+                  disabled={isDetectingLocation}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline disabled:opacity-50"
+                >
+                  {isDetectingLocation ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Navigation className="w-3 h-3" />
+                  )}
+                  <span>{isDetectingLocation ? 'Detecting...' : 'Use Device GPS'}</span>
+                </button>
+              </div>
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                onBlur={() => performSave(false)}
+                placeholder="e.g. Mandya, Karnataka or Enter coordinates"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              />
+              {locationStatus && (
+                <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1">
+                  {locationStatus}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                Total Acreage ({units.convertArea(totalAcreage, unitSystem).unit})
+              </label>
+              <input
+                type="number"
+                value={totalAcreage}
+                onChange={(e) => setTotalAcreage(parseInt(e.target.value, 10))}
+                onBlur={() => performSave(false)}
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                Primary Crops (comma separated)
+              </label>
+              <input
+                type="text"
+                value={primaryCrops}
+                onChange={(e) => setPrimaryCrops(e.target.value)}
+                onBlur={() => performSave(false)}
+                placeholder="Corn, Tomato, Paddy"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                Irrigation System
+              </label>
+              <input
+                type="text"
+                value={irrigation}
+                onChange={(e) => setIrrigation(e.target.value)}
+                onBlur={() => performSave(false)}
+                placeholder="Drip, Sprinkler, Canal"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Fields Management Table */}
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Fields ({currentFarm.fields.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsAddFieldOpen(true)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Add Field</span>
+              </button>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th className="py-2.5 px-3">Field Name</th>
+                    <th className="py-2.5 px-3">Acreage</th>
+                    <th className="py-2.5 px-3">Soil Type</th>
+                    <th className="py-2.5 px-3">Current Crop</th>
+                    <th className="py-2.5 px-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                  {currentFarm.fields.map((f) => (
+                    <tr key={f.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td className="py-2.5 px-3 font-semibold">{f.name}</td>
+                      <td className="py-2.5 px-3">{units.convertArea(f.acreage, unitSystem).label}</td>
+                      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">{f.soilType}</td>
+                      <td className="py-2.5 px-3">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                          {f.currentCrop}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteField(f.id)}
+                          className="text-slate-400 hover:text-rose-600 transition p-1"
+                          title="Delete field"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* SECTION 2: MODEL PREFERENCES (AGRONOMIST & ADMIN ONLY) */}
+      {(user?.role === 'agronomist' || user?.role === 'admin') && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm space-y-5">
+          <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider pb-3 border-b border-slate-100 dark:border-slate-800">
+            Model Preferences & AI Guardrails
+          </h3>
+
+          <div className="space-y-4 text-xs">
+            <div>
+              <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">
+                Default AI Model
+              </label>
+              <select
+                value={currentModel}
+                onChange={(e) => setCurrentModel(e.target.value)}
+                className="w-full sm:w-80 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white p-2.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              >
+                <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash Lite (Free Tier - Default)</option>
+                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Free Tier)</option>
+              </select>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300 mb-1">
+                <span className="font-medium">Confidence threshold for auto-approval: {threshold}%</span>
+              </div>
+              <input
+                type="range"
+                min="60"
+                max="95"
+                value={threshold}
+                onChange={(e) => setThreshold(parseInt(e.target.value, 10))}
+                className="w-full sm:w-80 accent-emerald-700 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer"
+              />
+              <p className="text-[11px] text-slate-400 mt-1">
+                Cases below this threshold require mandatory agronomist review.
+              </p>
+            </div>
+
+            {/* Require human review toggle */}
+            <div className="flex items-center justify-between pt-2">
+              <div>
+                <span className="font-semibold text-slate-900 dark:text-white block">
+                  Require human review for all cases
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  Override confidence threshold — all cases go to agronomist
+                </span>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={requireHumanReviewAll}
+                  onChange={(e) => setRequireHumanReviewAll(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600" />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* SECTION 3: UNITS & LOCALIZATION */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm space-y-5">
@@ -560,159 +939,387 @@ export const Settings: React.FC = () => {
       </div>
 
       {/* SECTION 4: NOTIFICATIONS & CHANNELS */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 gap-2">
           <div>
-            <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-              {t('settings.notificationChannels', 'Notification Channels & Alerts')}
-            </h3>
+            <div className="flex items-center gap-2">
+              <Mail className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                {t('settings.notificationChannels', 'Notification Channels & Real-time Alerts')}
+              </h3>
+            </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {t('settings.notificationDesc', 'Configure how diagnostic reports, decision updates, and reminders reach you.')}
+              Configure alert routes and verify that SMS texts and Email reports are actively delivering.
             </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={loadRecentDispatches}
+            disabled={loadingDispatches}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+          >
+            <RefreshCw className={`w-3 h-3 ${loadingDispatches ? 'animate-spin text-emerald-600' : 'text-slate-400'}`} />
+            <span>Refresh Status</span>
+          </button>
+        </div>
+
+        {/* Live Channel Status Badges */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">
+                <Mail className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-xs font-semibold text-slate-900 dark:text-white block">Email Service (SMTP)</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                  {channelStatus?.email?.configured
+                    ? `Connected to ${channelStatus.email.provider}`
+                    : 'SMTP credentials missing in backend/.env'}
+                </span>
+              </div>
+            </div>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
+              channelStatus?.email?.configured
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800'
+                : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800'
+            }`}>
+              {channelStatus?.email?.configured ? '● Active' : '○ Unconfigured'}
+            </span>
+          </div>
+
+          <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center font-bold">
+                <Smartphone className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-xs font-semibold text-slate-900 dark:text-white block">SMS Cellular Service</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                  {channelStatus?.sms?.configured
+                    ? 'Twilio REST cellular carrier dispatch'
+                    : 'Real-time Console Dispatch Mode'}
+                </span>
+              </div>
+            </div>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
+              channelStatus?.sms?.configured
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800'
+                : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800'
+            }`}>
+              {channelStatus?.sms?.configured ? '● Twilio Active' : '● Console Simulator'}
+            </span>
           </div>
         </div>
 
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setSavingPrefs(true);
-            try {
-              await notificationsApi.updateNotificationPrefs({
-                channel_prefs: {
-                  email: prefEmail,
-                  whatsapp: prefWhatsapp,
-                  sms: false,
-                },
-                email: contactEmail,
-                phone: contactPhone,
-              });
-              if (user) {
-                setUser({
-                  ...user,
-                  email: contactEmail,
-                  phone: contactPhone,
-                  channel_prefs: {
-                    email: prefEmail,
-                    whatsapp: prefWhatsapp,
-                    sms: false,
-                  },
-                });
-              }
-              setToastMessage(t('settings.prefsSaved', 'Notification preferences saved successfully!'));
-              setTimeout(() => setToastMessage(null), 3000);
-            } catch (err: any) {
-              setToastMessage(err.message || 'Failed to update preferences');
-              setTimeout(() => setToastMessage(null), 3000);
-            } finally {
-              setSavingPrefs(false);
-            }
-          }}
-          className="space-y-4"
-        >
-          <div className="space-y-3 text-xs divide-y divide-slate-100 dark:divide-slate-800">
-            {/* Email Channel */}
-            <div className="flex items-start justify-between pt-2 gap-4">
-              <div>
+        {/* Test Result Feedback Modal/Banner */}
+        {testFeedback && (
+          <div className={`p-4 rounded-xl border text-xs animate-fadeIn ${
+            testFeedback.status === 'sent'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-200'
+              : 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200'
+          }`}>
+            <div className="flex items-start gap-2.5">
+              {testFeedback.status === 'sent' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              ) : (
+                <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+              )}
+              <div className="space-y-1">
+                <div className="font-bold flex items-center gap-2">
+                  <span>
+                    {testFeedback.status === 'sent' ? 'Test Dispatched Successfully' : 'Test Dispatch Failed'}
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded uppercase font-mono tracking-wider bg-white/60 dark:bg-black/30 border border-current">
+                    {testFeedback.channel}
+                  </span>
+                </div>
+                <p className="text-slate-700 dark:text-slate-300 text-[11px] leading-relaxed">
+                  {testFeedback.message}
+                </p>
+                {testFeedback.status === 'sent' && (
+                  <div className="text-[10px] text-slate-600 dark:text-slate-400 pt-1 font-mono">
+                    {testFeedback.channel === 'email' ? (
+                      <span>&rarr; Check inbox and spam folder for email sent to <strong>{testFeedback.recipient || contactEmail}</strong></span>
+                    ) : testFeedback.mode === 'twilio' ? (
+                      <span>&rarr; Cellular SMS delivered to <strong>{testFeedback.recipient || contactPhone}</strong></span>
+                    ) : (
+                      <span>&rarr; Check backend server terminal for <strong>[SMS REALTIME SENT]</strong> log to <strong>{testFeedback.recipient || contactPhone}</strong></span>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Contact Numbers and Verification Test Buttons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-800/20">
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t('settings.contactPhone', 'Contact Phone')}
+              </label>
+              <button
+                type="button"
+                onClick={() => handleSendTestNotification('sms')}
+                disabled={testLoading.sms || !contactPhone}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline disabled:opacity-50"
+              >
+                {testLoading.sms ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <Send className="w-3 h-3" />
+                )}
+                <span>{testLoading.sms ? 'Sending...' : 'Send Test SMS'}</span>
+              </button>
+            </div>
+            <input
+              type="text"
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+              onBlur={() => performSave(false)}
+              placeholder="+919876543210"
+              className="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
+            />
+            <span className="text-[10px] text-slate-400 mt-0.5 block">
+              Auto-saves on edit. Click "Send Test SMS" to verify reception immediately.
+            </span>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t('settings.contactEmail', 'Contact Email')}
+              </label>
+              <button
+                type="button"
+                onClick={() => handleSendTestNotification('email')}
+                disabled={testLoading.email || !contactEmail}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline disabled:opacity-50"
+              >
+                {testLoading.email ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <Send className="w-3 h-3" />
+                )}
+                <span>{testLoading.email ? 'Sending...' : 'Send Test Email'}</span>
+              </button>
+            </div>
+            <input
+              type="email"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+              onBlur={() => performSave(false)}
+              placeholder="farmer@example.com"
+              className="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
+            />
+            <span className="text-[10px] text-slate-400 mt-0.5 block">
+              Auto-saves on edit. Click "Send Test Email" to test SMTP delivery.
+            </span>
+          </div>
+        </div>
+
+        {/* Channel Toggles */}
+        <div className="space-y-3 text-xs divide-y divide-slate-100 dark:divide-slate-800">
+          {/* Email Channel */}
+          <div className="flex items-start justify-between pt-2 gap-4">
+            <div>
+              <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-900 dark:text-white block">
                   {t('settings.emailChannel', 'Email Notifications')}
                 </span>
-                <span className="text-[11px] text-slate-400">
-                  {t('settings.emailDesc', 'Receive localized HTML report and direct case links via SMTP email')}
+                <span className={`text-[10px] font-semibold px-2 py-0.2 rounded-full border ${
+                  prefEmail
+                    ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'text-slate-400 bg-slate-100 border-slate-200 dark:bg-slate-800'
+                }`}>
+                  {prefEmail ? 'Active' : 'Disabled'}
                 </span>
               </div>
-              <input
-                type="checkbox"
-                checked={prefEmail}
-                onChange={(e) => setPrefEmail(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 rounded mt-0.5"
-              />
+              <span className="text-[11px] text-slate-400">
+                {t('settings.emailDesc', 'Receive localized HTML report and direct case links via SMTP email')}
+              </span>
             </div>
+            <input
+              type="checkbox"
+              checked={prefEmail}
+              onChange={(e) => {
+                setPrefEmail(e.target.checked);
+              }}
+              className="w-4 h-4 accent-emerald-600 rounded mt-0.5 cursor-pointer"
+            />
+          </div>
 
-            {/* WhatsApp Channel */}
-            <div className="flex items-start justify-between pt-3 gap-4">
-              <div>
-                <span className="font-semibold text-slate-900 dark:text-white block">
-                  {t('settings.whatsappChannel', 'WhatsApp Alerts')}
-                </span>
-                <span className="text-[11px] text-slate-400">
-                  {t('settings.whatsappDesc', 'Direct mobile messaging for high-priority case decisions and guidance')}
-                </span>
-                <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium pt-1">
-                  {t('settings.whatsappSandboxHint', 'Note: Twilio WhatsApp sandbox requires sending "join <keyword>" to the sandbox number before messages can be received.')}
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={prefWhatsapp}
-                onChange={(e) => setPrefWhatsapp(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 rounded mt-0.5"
-              />
-            </div>
-
-            {/* SMS Channel */}
-            <div className="flex items-start justify-between pt-3 gap-4 opacity-60">
-              <div>
+          {/* SMS Channel */}
+          <div className="flex items-start justify-between pt-3 gap-4">
+            <div>
+              <div className="flex items-center gap-2">
                 <span className="font-semibold text-slate-900 dark:text-white block">
                   {t('settings.smsChannel', 'SMS Text Alerts')}
                 </span>
-                <span className="text-[11px] text-slate-400">
-                  {t('settings.smsDesc', 'Standard cellular SMS text messages')}
+                <span className={`text-[10px] font-semibold px-2 py-0.2 rounded-full border ${
+                  prefSms
+                    ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'text-slate-400 bg-slate-100 border-slate-200 dark:bg-slate-800'
+                }`}>
+                  {prefSms ? 'Active' : 'Disabled'}
                 </span>
-                <p className="text-[10px] text-slate-400 italic pt-0.5">
-                  {t('settings.smsDisabledHint', 'SMS provider channel is currently disabled. Please use WhatsApp or Email.')}
-                </p>
               </div>
-              <input
-                type="checkbox"
-                checked={false}
-                disabled
-                className="w-4 h-4 accent-slate-400 rounded mt-0.5 cursor-not-allowed"
-              />
-            </div>
-          </div>
-
-          {/* Contact Details */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                {t('settings.contactPhone', 'Contact Phone')}
-              </label>
-              <input
-                type="text"
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="+919876543210"
-                className="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
-              />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">
-                {t('settings.phoneHint', 'Enter E.164 phone or 10-digit number (defaults to +91).')}
+              <span className="text-[11px] text-slate-400">
+                {t('settings.smsDesc', 'Standard cellular SMS text messages')}
               </span>
+              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium pt-0.5">
+                Real-time SMS alerts enabled for extreme weather conditions and rain predicted in the next 48 hours.
+              </p>
             </div>
+            <input
+              type="checkbox"
+              checked={prefSms}
+              onChange={(e) => {
+                setPrefSms(e.target.checked);
+              }}
+              className="w-4 h-4 accent-emerald-600 rounded mt-0.5 cursor-pointer"
+            />
+          </div>
 
+          {/* WhatsApp Channel */}
+          <div className="flex items-start justify-between pt-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                {t('settings.contactEmail', 'Contact Email')}
-              </label>
-              <input
-                type="email"
-                value={contactEmail}
-                onChange={(e) => setContactEmail(e.target.value)}
-                placeholder="farmer@example.com"
-                className="w-full text-xs p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
-              />
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-slate-900 dark:text-white block">
+                  {t('settings.whatsappChannel', 'WhatsApp Alerts')}
+                </span>
+                <span className={`text-[10px] font-semibold px-2 py-0.2 rounded-full border ${
+                  prefWhatsapp
+                    ? 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'text-slate-400 bg-slate-100 border-slate-200 dark:bg-slate-800'
+                }`}>
+                  {prefWhatsapp ? 'Active' : 'Disabled'}
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                {t('settings.whatsappDesc', 'Direct mobile messaging for high-priority case decisions and guidance')}
+              </span>
+              <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium pt-1">
+                {t('settings.whatsappSandboxHint', 'Note: Twilio WhatsApp sandbox requires sending "join <keyword>" to the sandbox number before messages can be received.')}
+              </p>
             </div>
+            <input
+              type="checkbox"
+              checked={prefWhatsapp}
+              onChange={(e) => {
+                setPrefWhatsapp(e.target.checked);
+              }}
+              className="w-4 h-4 accent-emerald-600 rounded mt-0.5 cursor-pointer"
+            />
+          </div>
+        </div>
+
+        {/* Live Delivery Status History Feed */}
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Recent Dispatch Log & Delivery Verification</span>
+            </span>
+            <span className="text-[10px] text-slate-400">Shows real-time message status from database</span>
           </div>
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={savingPrefs}
-              className="px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-xs shadow disabled:opacity-50 transition"
-            >
-              {savingPrefs ? t('settings.saving', 'Saving...') : t('settings.saveChannels', 'Save Notification Preferences')}
-            </button>
+          {recentDispatches.length === 0 ? (
+            <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-center text-xs text-slate-500">
+              No recent notifications dispatched yet. Click "Send Test SMS" or "Send Test Email" above to test your alerts.
+            </div>
+          ) : (
+            <div className="rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th className="py-2.5 px-3">Message Title / Event</th>
+                    <th className="py-2.5 px-3">Channel</th>
+                    <th className="py-2.5 px-3">Delivery Status</th>
+                    <th className="py-2.5 px-3 text-right">Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                  {recentDispatches.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td className="py-2 px-3 font-medium">
+                        <div className="truncate max-w-[220px]" title={item.title}>
+                          {item.title}
+                        </div>
+                      </td>
+                      <td className="py-2 px-3">
+                        <span className="capitalize text-[11px] font-mono text-slate-600 dark:text-slate-400">
+                          {item.channel || 'in_app'}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                          item.status === 'sent' || item.status === 'read'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            : item.status === 'failed'
+                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${
+                            item.status === 'sent' || item.status === 'read'
+                              ? 'bg-emerald-500'
+                              : item.status === 'failed'
+                              ? 'bg-rose-500'
+                              : 'bg-amber-500'
+                          }`} />
+                          <span className="capitalize">{item.status || 'sent'}</span>
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 text-right text-slate-400 text-[11px]">
+                        {item.time}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Verification Explainer Box */}
+        <div className="p-4 rounded-xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/20 text-xs space-y-2">
+          <div className="flex items-center gap-2 font-bold text-emerald-900 dark:text-emerald-300">
+            <Info className="w-4 h-4 text-emerald-600" />
+            <span>How to know if SMS &amp; Email are working:</span>
           </div>
-        </form>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed pt-1">
+            <div className="space-y-1">
+              <strong className="text-slate-800 dark:text-slate-200 block">1. Email Verification:</strong>
+              <p>
+                Emails are sent directly via Gmail SMTP (<strong>smtp.gmail.com</strong>). When you trigger a test email, check your inbox and Spam/Junk folder. You will receive an official formatted AgriAdvisor AI Diagnostic report.
+              </p>
+            </div>
+            <div className="space-y-1">
+              <strong className="text-slate-800 dark:text-slate-200 block">2. SMS Verification:</strong>
+              <p>
+                When Twilio is configured, real cellular texts are transmitted to your mobile. In development or local testing mode without Twilio credentials, AgriAdvisor's <strong>Real-time Cellular Simulator</strong> logs each SMS dispatch directly to your running backend terminal: <code className="bg-slate-200 dark:bg-slate-800 px-1 py-0.5 rounded text-[10px] font-mono">[SMS REALTIME SENT] To: +91...</code>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Save Button (mirrors top save button) */}
+        <div className="pt-2 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+          <span className="text-[11px] text-slate-400">
+            All details and channel preferences sync automatically upon editing.
+          </span>
+          <button
+            type="button"
+            onClick={handleSaveAll}
+            className="px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-xs shadow disabled:opacity-50 transition flex items-center gap-1.5"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{t('settings.saveChannels', 'Save All Changes')}</span>
+          </button>
+        </div>
       </div>
 
       {/* SECTION 5: DATA & PRIVACY */}

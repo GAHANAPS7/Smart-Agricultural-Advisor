@@ -209,6 +209,7 @@ def parse_sensor_pdf(
     # ----------------------------------------------------
     col_mapping: Optional[Dict[str, int]] = None
     all_table_data_rows: List[List[str]] = []
+    metric_rows_data: Dict[str, Any] = {}
 
     for page_idx, page in enumerate(doc):
         try:
@@ -224,7 +225,7 @@ def parse_sensor_pdf(
                         continue
 
                     if col_mapping is None:
-                        # Try to match header
+                        # Try to match header for time-series table
                         matched_map, missing = match_header_columns(cleaned_cells)
                         if "timestamp" in matched_map and len(matched_map) >= 3:
                             col_mapping = matched_map
@@ -233,6 +234,36 @@ def parse_sensor_pdf(
 
                     if col_mapping is not None:
                         all_table_data_rows.append(cleaned_cells)
+
+                # If not a time-series table, check for metric-as-rows format
+                if col_mapping is None:
+                    table_metrics: Dict[str, Any] = {}
+                    for row in extracted:
+                        cleaned = [str(c or "").strip() for c in row]
+                        if not cleaned:
+                            continue
+                        for m_key, patterns in COLUMN_PATTERNS.items():
+                            if m_key == "timestamp":
+                                continue
+                            match_idx = None
+                            for idx, cell in enumerate(cleaned):
+                                for p in patterns:
+                                    if re.search(p, cell, re.IGNORECASE):
+                                        match_idx = idx
+                                        break
+                                if match_idx is not None:
+                                    break
+                            if match_idx is not None:
+                                for idx, cell in enumerate(cleaned):
+                                    if idx == match_idx:
+                                        continue
+                                    nums = re.findall(r"[-+]?\d*\.?\d+", cell)
+                                    if nums:
+                                        table_metrics[m_key] = nums[0]
+                                        break
+                                break
+                    if len(table_metrics) >= 3:
+                        metric_rows_data.update(table_metrics)
         except Exception as e:
             logger.debug(f"find_tables exception on page {page_idx}: {e}")
 
@@ -246,6 +277,10 @@ def parse_sensor_pdf(
                 else:
                     row_dict[col_name] = None
             raw_rows.append(row_dict)
+    elif metric_rows_data and len(metric_rows_data) >= 3:
+        parse_method = "table"
+        raw_rows.append(metric_rows_data)
+        missing_columns = [c for c in ALL_COLUMNS if c not in metric_rows_data and c != "timestamp"]
 
     # ----------------------------------------------------
     # ATTEMPT 2: Regex text extraction
@@ -285,9 +320,29 @@ def parse_sensor_pdf(
                 }
                 raw_rows.append(row_dict)
 
+        if not raw_rows:
+            # Key-value regex parsing fallback for text
+            kv_metrics: Dict[str, Any] = {}
+            for line in lines:
+                l_str = line.strip()
+                if not l_str:
+                    continue
+                for m_key, patterns in COLUMN_PATTERNS.items():
+                    if m_key == "timestamp" or m_key in kv_metrics:
+                        continue
+                    for p in patterns:
+                        m = re.search(rf"(?:{p})[^\d\.\-+]*([0-9]+(?:\.[0-9]+)?)", l_str, re.IGNORECASE)
+                        if m:
+                            kv_metrics[m_key] = m.group(1)
+                            break
+            if len(kv_metrics) >= 3:
+                raw_rows.append(kv_metrics)
+                missing_columns = [c for c in ALL_COLUMNS if c not in kv_metrics and c != "timestamp"]
+
         if raw_rows:
             parse_method = "regex"
-            missing_columns = []
+            if not missing_columns:
+                missing_columns = []
 
     # ----------------------------------------------------
     # ATTEMPT 3: Gemini structured output (if image-only and gemini enabled)
@@ -334,13 +389,28 @@ def parse_sensor_pdf(
         warnings.append(f"PDF contained {total_input_rows} rows; capped at maximum 500 rows.")
         raw_rows = raw_rows[:500]
 
+    # Document-level default date if row timestamp is not present
+    doc_dt = None
+    date_match = re.search(
+        r"(?:date|report\s*date|generated)[:\s]*(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})",
+        first_page_text,
+        re.IGNORECASE,
+    )
+    if date_match:
+        doc_dt = parse_timestamp_str(date_match.group(1))
+    if not doc_dt:
+        doc_dt = datetime.datetime.now(datetime.timezone.utc).replace(second=0, microsecond=0)
+
     for idx, row in enumerate(raw_rows, start=1):
         raw_ts = row.get("timestamp")
-        parsed_dt = parse_timestamp_str(str(raw_ts))
+        parsed_dt = parse_timestamp_str(str(raw_ts)) if raw_ts else None
         if not parsed_dt:
-            rows_dropped += 1
-            warnings.append(f"Row {idx}: Dropped due to unparsable timestamp '{raw_ts}'.")
-            continue
+            if col_mapping and "timestamp" in col_mapping:
+                rows_dropped += 1
+                warnings.append(f"Row {idx}: Dropped due to unparsable timestamp '{raw_ts}'.")
+                continue
+            else:
+                parsed_dt = doc_dt
 
         reading: Dict[str, Any] = {
             "measured_at": parsed_dt,

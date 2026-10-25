@@ -4,7 +4,6 @@ import {
   UploadCloud,
   CheckCircle2,
   AlertCircle,
-  Download,
   Edit3,
   Loader2,
   X,
@@ -14,21 +13,20 @@ import {
   Activity,
   Layers,
   Leaf,
-  Sparkles,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { casesApi } from '@/api/casesApi';
 
-// Simulated ranges validation schema using Zod
+// Physical limits validation schema using Zod
 export const sensorValuesSchema = z.object({
-  soil_moisture_pct: z.number().min(15, 'Moisture min 15%').max(45, 'Moisture max 45%').nullable().optional(),
-  n_mgkg: z.number().min(20, 'N min 20 mg/kg').max(150, 'N max 150 mg/kg').nullable().optional(),
-  p_mgkg: z.number().min(20, 'P min 20 mg/kg').max(150, 'P max 150 mg/kg').nullable().optional(),
-  k_mgkg: z.number().min(20, 'K min 20 mg/kg').max(150, 'K max 150 mg/kg').nullable().optional(),
-  temp_c: z.number().min(15, 'Temp min 15°C').max(40, 'Temp max 40°C').nullable().optional(),
-  humidity_pct: z.number().min(40, 'Humidity min 40%').max(90, 'Humidity max 90%').nullable().optional(),
-  ph: z.number().min(4.5, 'pH min 4.5').max(8.5, 'pH max 8.5').nullable().optional(),
+  soil_moisture_pct: z.number().min(0, 'Moisture min 0%').max(100, 'Moisture max 100%').nullable().optional(),
+  n_mgkg: z.number().min(0, 'N min 0 mg/kg').max(500, 'N max 500 mg/kg').nullable().optional(),
+  p_mgkg: z.number().min(0, 'P min 0 mg/kg').max(500, 'P max 500 mg/kg').nullable().optional(),
+  k_mgkg: z.number().min(0, 'K min 0 mg/kg').max(500, 'K max 500 mg/kg').nullable().optional(),
+  temp_c: z.number().min(-10, 'Temp min -10°C').max(60, 'Temp max 60°C').nullable().optional(),
+  humidity_pct: z.number().min(0, 'Humidity min 0%').max(100, 'Humidity max 100%').nullable().optional(),
+  ph: z.number().min(3.0, 'pH min 3.0').max(10.0, 'pH max 10.0').nullable().optional(),
   leaf_wetness_pct: z.number().min(0, 'Leaf wetness min 0%').max(100, 'Leaf wetness max 100%').nullable().optional(),
 });
 
@@ -43,18 +41,24 @@ export interface SensorStatusItem {
 
 interface SensorReportUploadProps {
   caseId?: string | number | null;
+  crop?: string;
+  initialFile?: File | null;
   onSensorDataLoaded?: (summary: any, interpretation: any) => void;
+  onFileSelect?: (file: File | null) => void;
   className?: string;
 }
 
 export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
   caseId,
+  crop = 'corn',
+  initialFile = null,
   onSensorDataLoaded,
+  onFileSelect,
   className = '',
 }) => {
   const { t } = useTranslation();
 
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfFile, setPdfFile] = useState<File | null>(initialFile || null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -64,8 +68,6 @@ export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
   const [interpretations, setInterpretations] = useState<SensorStatusItem[]>([]);
   const [showEditForm, setShowEditForm] = useState(false);
 
-  // Sample Report Generator state
-  const [sampleScenario, setSampleScenario] = useState('healthy');
 
   // Manual Edit Form values
   const [formValues, setFormValues] = useState<SensorValuesFormData>({
@@ -84,6 +86,13 @@ export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
   // Drag and drop state
   const [isDragging, setIsDragging] = useState(false);
 
+  // React to initialFile changes from parent
+  React.useEffect(() => {
+    if (initialFile && initialFile !== pdfFile) {
+      handleFileSelect(initialFile);
+    }
+  }, [initialFile]);
+
   const handleFileSelect = async (file: File) => {
     if (!file || file.type !== 'application/pdf') {
       setUploadError(t('sensors.pdfOnlyError', 'Please upload a PDF document.'));
@@ -96,89 +105,132 @@ export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
 
     setPdfFile(file);
     setUploadError(null);
+    setIsUploading(true);
 
-    // If caseId exists, upload directly
-    if (caseId) {
-      setIsUploading(true);
-      try {
-        const res = await casesApi.uploadSensorReport(caseId, file);
-        setUploadSuccess(true);
-        setSummaryData(res.summary);
-        buildInterpretationsFromRes(res);
-        if (onSensorDataLoaded) {
-          onSensorDataLoaded(res.summary, res.interpretation);
-        }
-      } catch (err: any) {
-        console.error('PDF sensor parse error:', err);
-        setUploadError(
-          err.message ||
-            t(
-              'sensors.parseError',
-              'Could not read the sensor PDF. You can enter or correct the values manually below.'
-            )
-        );
-        setShowEditForm(true);
-      } finally {
-        setIsUploading(false);
+    try {
+      let res;
+      if (caseId) {
+        res = await casesApi.uploadSensorReport(caseId, file);
+      } else {
+        res = await casesApi.parseSensorReport(file, crop);
       }
-    } else {
-      // If case isn't created yet in backend, mark file selected and prefill demo summary
       setUploadSuccess(true);
-      setInterpretations(getDefaultStatusItems(formValues));
+      setSummaryData(res.summary);
+      buildInterpretationsFromRes(res);
+      if (onSensorDataLoaded) {
+        onSensorDataLoaded(res.summary, res.interpretation);
+      }
+      if (onFileSelect) {
+        onFileSelect(file);
+      }
+    } catch (err: any) {
+      console.error('PDF sensor parse error:', err);
+      setUploadError(
+        err.message ||
+          t(
+            'sensors.parseError',
+            'Could not read the sensor PDF. You can enter or correct the values manually below.'
+          )
+      );
+      setShowEditForm(true);
+      if (onFileSelect) {
+        onFileSelect(file);
+      }
+    } finally {
+      setIsUploading(false);
     }
   };
 
+  const handleClearFile = () => {
+    setPdfFile(null);
+    setUploadSuccess(false);
+    setSummaryData(null);
+    setInterpretations([]);
+    setUploadError(null);
+    setShowEditForm(false);
+    if (onFileSelect) {
+      onFileSelect(null);
+    }
+    if (onSensorDataLoaded) {
+      onSensorDataLoaded(null, null);
+    }
+  };
+
+
   const buildInterpretationsFromRes = (res: any) => {
-    const inter = res.interpretation || {};
-    const latest = res.summary?.latest || {};
+    const rawInter = res.interpretation;
+    const interMap: Record<string, any> = {};
+    if (Array.isArray(rawInter)) {
+      rawInter.forEach((item: any) => {
+        if (item && item.key) interMap[item.key] = item;
+      });
+    } else if (rawInter && typeof rawInter === 'object') {
+      Object.assign(interMap, rawInter);
+    }
+
+    const latest = res.summary?.latest || res.summary?.latest_values || {};
+
+    const getStatusLabel = (key: string, fallback: string) => {
+      const item = interMap[key];
+      if (!item) return fallback;
+      const s = String(item.status || '').toLowerCase();
+      if (s === 'adequate' || s === 'optimal' || s === 'ok') return 'Optimal';
+      if (s === 'low' || s === 'severely_low') return 'Low';
+      if (s === 'high' || s === 'severely_high') return 'High';
+      if (s.includes('stress')) return 'Heat Stress';
+      if (s.includes('fungal') || s === 'fungal_pressure_high') return 'Fungal Risk';
+      if (s === 'acidic') return 'Acidic';
+      if (s === 'alkaline') return 'Alkaline';
+      return item.status || fallback;
+    };
 
     const items: SensorStatusItem[] = [
       {
         key: 'soil_moisture',
         label_key: 'sensors.soil_moisture',
-        status: inter.soil_moisture?.status || 'OK',
+        status: getStatusLabel('soil_moisture', (latest.soil_moisture_pct ?? 30) < 22 ? 'Dry' : (latest.soil_moisture_pct ?? 30) > 38 ? 'Wet' : 'Optimal'),
         value: latest.soil_moisture_pct != null ? `${latest.soil_moisture_pct}%` : null,
       },
       {
         key: 'nitrogen',
         label_key: 'sensors.nitrogen',
-        status: inter.nitrogen?.status || 'OK',
+        status: getStatusLabel('nitrogen', (latest.n_mgkg ?? 80) < 40 ? 'Low' : 'Optimal'),
         value: latest.n_mgkg != null ? `${latest.n_mgkg} mg/kg` : null,
       },
       {
         key: 'phosphorus',
         label_key: 'sensors.phosphorus',
-        status: inter.phosphorus?.status || 'OK',
+        status: getStatusLabel('phosphorus', (latest.p_mgkg ?? 50) < 30 ? 'Low' : 'Optimal'),
         value: latest.p_mgkg != null ? `${latest.p_mgkg} mg/kg` : null,
       },
       {
         key: 'potassium',
         label_key: 'sensors.potassium',
-        status: inter.potassium?.status || 'OK',
+        status: getStatusLabel('potassium', (latest.k_mgkg ?? 80) < 40 ? 'Low' : 'Optimal'),
         value: latest.k_mgkg != null ? `${latest.k_mgkg} mg/kg` : null,
       },
       {
         key: 'temp_c',
         label_key: 'sensors.temp_c',
-        status: inter.heat_stress?.status === 'high' ? 'Heat Stress' : 'Optimal',
+        status: getStatusLabel('heat_stress', (latest.temp_c ?? 25) >= 35 ? 'Heat Stress' : 'Optimal'),
         value: latest.temp_c != null ? `${latest.temp_c}°C` : null,
       },
       {
         key: 'humidity',
         label_key: 'sensors.humidity',
-        status: latest.humidity_pct > 80 ? 'High' : latest.humidity_pct < 40 ? 'Low' : 'OK',
+        status: getStatusLabel('humidity', (latest.humidity_pct ?? 65) > 80 ? 'High' : (latest.humidity_pct ?? 65) < 40 ? 'Low' : 'Optimal'),
         value: latest.humidity_pct != null ? `${latest.humidity_pct}%` : null,
       },
       {
         key: 'ph',
         label_key: 'sensors.ph',
-        status: inter.ph?.status || 'Optimal',
+        status: getStatusLabel('ph', (latest.ph ?? 6.5) < 5.5 ? 'Acidic' : (latest.ph ?? 6.5) > 7.5 ? 'Alkaline' : 'Optimal'),
         value: latest.ph != null ? `${latest.ph}` : null,
       },
       {
         key: 'leaf_wetness',
         label_key: 'sensors.leaf_wetness',
-        status: inter.fungal_pressure?.status === 'high' ? 'Fungal Risk' : 'Low',
+        status: getStatusLabel('fungal_pressure', (latest.leaf_wetness_pct ?? 20) > 70 ? 'Fungal Risk' : 'Low'),
         value: latest.leaf_wetness_pct != null ? `${latest.leaf_wetness_pct}%` : null,
       },
     ];
@@ -197,14 +249,14 @@ export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
   };
 
   const getDefaultStatusItems = (v: SensorValuesFormData): SensorStatusItem[] => [
-    { key: 'soil_moisture', label_key: 'sensors.soil_moisture', status: (v.soil_moisture_pct ?? 30) < 22 ? 'Dry' : (v.soil_moisture_pct ?? 30) > 38 ? 'Wet' : 'OK', value: `${v.soil_moisture_pct}%` },
-    { key: 'nitrogen', label_key: 'sensors.nitrogen', status: (v.n_mgkg ?? 80) < 40 ? 'Low' : 'OK', value: `${v.n_mgkg} mg/kg` },
-    { key: 'phosphorus', label_key: 'sensors.phosphorus', status: 'OK', value: `${v.p_mgkg} mg/kg` },
-    { key: 'potassium', label_key: 'sensors.potassium', status: 'OK', value: `${v.k_mgkg} mg/kg` },
+    { key: 'soil_moisture', label_key: 'sensors.soil_moisture', status: (v.soil_moisture_pct ?? 30) < 22 ? 'Dry' : (v.soil_moisture_pct ?? 30) > 38 ? 'Wet' : 'Optimal', value: `${v.soil_moisture_pct}%` },
+    { key: 'nitrogen', label_key: 'sensors.nitrogen', status: (v.n_mgkg ?? 80) < 40 ? 'Low' : 'Optimal', value: `${v.n_mgkg} mg/kg` },
+    { key: 'phosphorus', label_key: 'sensors.phosphorus', status: (v.p_mgkg ?? 50) < 30 ? 'Low' : 'Optimal', value: `${v.p_mgkg} mg/kg` },
+    { key: 'potassium', label_key: 'sensors.potassium', status: (v.k_mgkg ?? 80) < 40 ? 'Low' : 'Optimal', value: `${v.k_mgkg} mg/kg` },
     { key: 'temp_c', label_key: 'sensors.temp_c', status: (v.temp_c ?? 25) >= 35 ? 'Heat Stress' : 'Optimal', value: `${v.temp_c}°C` },
-    { key: 'humidity', label_key: 'sensors.humidity', status: (v.humidity_pct ?? 65) > 80 ? 'High' : 'OK', value: `${v.humidity_pct}%` },
-    { key: 'ph', label_key: 'sensors.ph', status: 'Optimal', value: `${v.ph}` },
-    { key: 'leaf_wetness', label_key: 'sensors.leaf_wetness', status: (v.leaf_wetness_pct ?? 20) > 70 ? 'High Risk' : 'Low', value: `${v.leaf_wetness_pct}%` },
+    { key: 'humidity', label_key: 'sensors.humidity', status: (v.humidity_pct ?? 65) > 80 ? 'High' : (v.humidity_pct ?? 65) < 40 ? 'Low' : 'Optimal', value: `${v.humidity_pct}%` },
+    { key: 'ph', label_key: 'sensors.ph', status: (v.ph ?? 6.5) < 5.5 ? 'Acidic' : (v.ph ?? 6.5) > 7.5 ? 'Alkaline' : 'Optimal', value: `${v.ph}` },
+    { key: 'leaf_wetness', label_key: 'sensors.leaf_wetness', status: (v.leaf_wetness_pct ?? 20) > 70 ? 'Fungal Risk' : 'Low', value: `${v.leaf_wetness_pct}%` },
   ];
 
   // Manual values submission
@@ -241,6 +293,9 @@ export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
       setInterpretations(getDefaultStatusItems(formValues));
       setShowEditForm(false);
       setUploadSuccess(true);
+      if (onSensorDataLoaded) {
+        onSensorDataLoaded({ latest: formValues }, null);
+      }
     }
   };
 
@@ -298,31 +353,6 @@ export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
               {t('sensors.subtitle', 'Upload AgriAdvisor sensor kit report PDF or generate a test scenario')}
             </span>
           </div>
-        </div>
-
-        {/* Download Sample Generator Action */}
-        <div className="flex items-center gap-2">
-          <select
-            value={sampleScenario}
-            onChange={(e) => setSampleScenario(e.target.value)}
-            className="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200"
-          >
-            <option value="healthy">Scenario: Healthy</option>
-            <option value="n_deficiency">Scenario: N Deficiency</option>
-            <option value="dry">Scenario: Dry Soil</option>
-            <option value="fungal_risk">Scenario: Fungal Risk</option>
-            <option value="random">Scenario: Random Field</option>
-          </select>
-          <a
-            href={casesApi.getSensorSampleUrl(sampleScenario)}
-            download={`sensor_report_${sampleScenario}.pdf`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{t('sensors.downloadSample', 'Sample PDF')}</span>
-          </a>
         </div>
       </div>
 
@@ -402,6 +432,19 @@ export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-xs border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                <UploadCloud className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Replace PDF</span>
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) handleFileSelect(e.target.files[0]);
+                  }}
+                  className="hidden"
+                />
+              </label>
+
               <button
                 type="button"
                 onClick={() => setShowEditForm(!showEditForm)}
@@ -409,6 +452,15 @@ export const SensorReportUpload: React.FC<SensorReportUploadProps> = ({
               >
                 <Edit3 className="w-3.5 h-3.5 text-emerald-600" />
                 <span>{t('sensors.somethingWrong', 'Something wrong? Edit values')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClearFile}
+                className="inline-flex items-center justify-center p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                title="Remove sensor report"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>

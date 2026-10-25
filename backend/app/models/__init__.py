@@ -28,6 +28,8 @@ from app.models.models import (
     Outbreak,
     OutbreakNotified,
     outbreak_cases,
+    FAQEntry,
+    FAQQuery,
 )
 
 __all__ = [
@@ -60,5 +62,7 @@ __all__ = [
     "Outbreak",
     "OutbreakNotified",
     "outbreak_cases",
+    "FAQEntry",
+    "FAQQuery",
 ]
 

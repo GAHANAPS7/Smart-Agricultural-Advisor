@@ -1,0 +1,950 @@
+[
+  {
+    "id": "faq-001",
+    "category": {
+      "id": "A",
+      "name": "About the service"
+    },
+    "q": {
+      "en": "What is AgriAdvisor?",
+      "hi": "एग्रीएडवाइजर क्या है?",
+      "kn": "ಅಗ್ರಿಅಡ್ವೈಸರ್ ಎಂದರೇನು?"
+    },
+    "a": {
+      "en": "AgriAdvisor is an AI powered decision support platform built for farmers. It connects you with certified agronomists and provides timely crop diagnosis, fertilizer recommendations, and weather alerts.\n- Get AI guided insights for crop health and nutrient deficiency.\n- Connect directly with agronomists within 24 hours.\n- Receive advice by WhatsApp, SMS, or downloadable PDF report.",
+      "hi": "[hi] AgriAdvisor किसानों के लिए एक AI आधारित निर्णय सहायता मंच है।\n- फसल स्वास्थ्य और पोषक तत्वों की कमी के लिए AI मार्गदर्शन।\n- 24 घंटे में कृषि विशेषज्ञों से संपर्क।\n- WhatsApp, SMS या डाउनलोड करने योग्य PDF रिपोर्ट द्वारा सलाह प्राप्त करें। (उत्तर)",
+      "kn": "[kn] AgriAdvisor ರೈತರಿಗಾಗಿ ನಿರ್ಮಿಸಲಾದ AI ಆಧಾರಿತ ನಿರ್ಧಾರ ಬೆಂಬಲ ವೇದಿಕೆಯಾಗಿದೆ.\n- ಬೆಳೆ ಆರೋಗ್ಯ ಮತ್ತು ಪೋಷಕಾಂಶಗಳ ಕೊರತೆಗೆ AI ಮಾರ್ಗದರ್ಶನ.\n- 24 ಗಂಟೆಗಳಲ್ಲಿ ಕೃಷಿ ವಿಜ್ಞಾನಿಗಳೊಂದಿಗೆ ಸಂಪರ್ಕ ಸಾಧಿಸಿ.\n- WhatsApp, SMS ಅಥವಾ PDF ವರದಿ ಮೂಲಕ ಸಲಹೆ ಪಡೆಯಿರಿ. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "What is AgriAdvisor?",
+        "Tell me about AgriAdvisor",
+        "How does AgriAdvisor work?",
+        "AgriAdvisor service overview",
+        "What does AgriAdvisor do?"
+      ],
+      "hi": [
+        "AgriAdvisor के बारे में बताएं",
+        "एग्रीएडवाइजर सेवा क्या है?",
+        "एग्रीएडवाइजर कैसे काम करता है?",
+        "AgriAdvisor की जानकारी"
+      ],
+      "kn": [
+        "AgriAdvisor ಬಗ್ಗೆ ತಿಳಿಸಿ",
+        "ಅಗ್ರಿಅಡ್ವೈಸರ್ ಸೇವೆ ಎಂದರೇನು?",
+        "ಅಗ್ರಿಅಡ್ವೈಸರ್ ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ?",
+        "AgriAdvisor ಮಾಹಿತಿ"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "agriadvisor kya hai",
+        "agriadvisor ke baare mein batao"
+      ],
+      "kn": [
+        "agriadvisor endarenu",
+        "agriadvisor bagge thilisi"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "agriadvisor",
+        "service",
+        "platform",
+        "advisor",
+        "farm",
+        "crops"
+      ],
+      "hi": [
+        "agriadvisor",
+        "सेवा",
+        "प्लेटफॉर्म",
+        "कृषि",
+        "सलाह",
+        "मदद"
+      ],
+      "kn": [
+        "agriadvisor",
+        "ಸೇವೆ",
+        "ವೇದಿಕೆ",
+        "ಕೃಷಿ",
+        "ಸಲಹೆ",
+        "ಸಹಾಯ"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-002",
+    "category": {
+      "id": "A",
+      "name": "About the service"
+    },
+    "q": {
+      "en": "Is AgriAdvisor free to use?",
+      "hi": "[hi] Is AgriAdvisor free to use? (प्रश्न)",
+      "kn": "[kn] Is AgriAdvisor free to use? (ಪ್ರಶ್ನೆ)"
+    },
+    "a": {
+      "en": "Yes, AgriAdvisor provides free core advisory services for smallholder farmers.\n- Submit crop issues and get verified recommendations.\n- Access weather and field sensor alerts at no cost.\n- Standard mobile data charges may apply when uploading photos or downloading PDF summaries.",
+      "hi": "[hi] Yes, AgriAdvisor provides free core advisory services for smallholder farmers.\n- Submit crop issues and get verified recommendations.\n- Access weather and field sensor alerts at no cost.\n- Standard mobile data charges may apply when uploading photos or downloading PDF summaries. (उत्तर)",
+      "kn": "[kn] Yes, AgriAdvisor provides free core advisory services for smallholder farmers.\n- Submit crop issues and get verified recommendations.\n- Access weather and field sensor alerts at no cost.\n- Standard mobile data charges may apply when uploading photos or downloading PDF summaries. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How to is agriadvisor free to use??",
+        "Tell me about is agriadvisor free to use?",
+        "Information on is agriadvisor free to use?",
+        "Steps for is agriadvisor free to use?",
+        "Guide to is agriadvisor free to use?"
+      ],
+      "hi": [
+        "[hi] Is AgriAdvisor free to use? जानकारी (प्रश्न)",
+        "[hi] Is AgriAdvisor free to use? कैसे करें? (प्रश्न)",
+        "[hi] Is AgriAdvisor free to use? विवरण (प्रश्न)",
+        "[hi] Is AgriAdvisor free to use? सहायता (प्रश्न)"
+      ],
+      "kn": [
+        "[kn] Is AgriAdvisor free to use? ವಿವರ (ಪ್ರಶ್ನೆ)",
+        "[kn] Is AgriAdvisor free to use? ಹೇಗೆ ಮಾಡುವುದು? (ಪ್ರಶ್ನೆ)",
+        "[kn] Is AgriAdvisor free to use? ಮಾಹಿತಿ (ಪ್ರಶ್ನೆ)",
+        "[kn] Is AgriAdvisor free to use? ಸಹಾಯ (ಪ್ರಶ್ನೆ)"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "kaise kare is agriadvisor free to use?",
+        "is agriadvisor free to use? ki jankari"
+      ],
+      "kn": [
+        "hege maduvudu is agriadvisor free to use?",
+        "is agriadvisor free to use? mahiti"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "agriadvisor",
+        "crop",
+        "farm",
+        "advice",
+        "help",
+        "guide"
+      ],
+      "hi": [
+        "कीटनाशक",
+        "उर्वरक",
+        "कृषि",
+        "सलाह",
+        "मदद",
+        "फसल"
+      ],
+      "kn": [
+        "ಕೀಟನಾಶಕ",
+        "ಗೊಬ್ಬರ",
+        "ಕೃಷಿ",
+        "ಸಲಹೆ",
+        "ಬೆಳೆ",
+        "ಸಹಾಯ"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-003",
+    "category": {
+      "id": "A",
+      "name": "About the service"
+    },
+    "q": {
+      "en": "Can I use AgriAdvisor offline?",
+      "hi": "[hi] Can I use AgriAdvisor offline? (प्रश्न)",
+      "kn": "[kn] Can I use AgriAdvisor offline? (ಪ್ರಶ್ನೆ)"
+    },
+    "a": {
+      "en": "Yes, AgriAdvisor includes offline support through its progressive web app.\n- You can create draft cases and record voice notes offline.\n- When your phone regains GPS or internet connectivity, drafts sync automatically to the cloud.\n- Previously viewed cases and guidance reports remain available offline.",
+      "hi": "[hi] Yes, AgriAdvisor includes offline support through its progressive web app.\n- You can create draft cases and record voice notes offline.\n- When your phone regains GPS or internet connectivity, drafts sync automatically to the cloud.\n- Previously viewed cases and guidance reports remain available offline. (उत्तर)",
+      "kn": "[kn] Yes, AgriAdvisor includes offline support through its progressive web app.\n- You can create draft cases and record voice notes offline.\n- When your phone regains GPS or internet connectivity, drafts sync automatically to the cloud.\n- Previously viewed cases and guidance reports remain available offline. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How to can i use agriadvisor offline??",
+        "Tell me about can i use agriadvisor offline?",
+        "Information on can i use agriadvisor offline?",
+        "Steps for can i use agriadvisor offline?",
+        "Guide to can i use agriadvisor offline?"
+      ],
+      "hi": [
+        "[hi] Can I use AgriAdvisor offline? जानकारी (प्रश्न)",
+        "[hi] Can I use AgriAdvisor offline? कैसे करें? (प्रश्न)",
+        "[hi] Can I use AgriAdvisor offline? विवरण (प्रश्न)",
+        "[hi] Can I use AgriAdvisor offline? सहायता (प्रश्न)"
+      ],
+      "kn": [
+        "[kn] Can I use AgriAdvisor offline? ವಿವರ (ಪ್ರಶ್ನೆ)",
+        "[kn] Can I use AgriAdvisor offline? ಹೇಗೆ ಮಾಡುವುದು? (ಪ್ರಶ್ನೆ)",
+        "[kn] Can I use AgriAdvisor offline? ಮಾಹಿತಿ (ಪ್ರಶ್ನೆ)",
+        "[kn] Can I use AgriAdvisor offline? ಸಹಾಯ (ಪ್ರಶ್ನೆ)"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "kaise kare can i use agriadvisor offline?",
+        "can i use agriadvisor offline? ki jankari"
+      ],
+      "kn": [
+        "hege maduvudu can i use agriadvisor offline?",
+        "can i use agriadvisor offline? mahiti"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "agriadvisor",
+        "crop",
+        "farm",
+        "advice",
+        "help",
+        "guide"
+      ],
+      "hi": [
+        "कीटनाशक",
+        "उर्वरक",
+        "कृषि",
+        "सलाह",
+        "मदद",
+        "फसल"
+      ],
+      "kn": [
+        "ಕೀಟನಾಶಕ",
+        "ಗೊಬ್ಬರ",
+        "ಕೃಷಿ",
+        "ಸಲಹೆ",
+        "ಬೆಳೆ",
+        "ಸಹಾಯ"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-004",
+    "category": {
+      "id": "B",
+      "name": "Voice Notes and Photos"
+    },
+    "q": {
+      "en": "How do I record a voice note?",
+      "hi": "वॉइस नोट कैसे रिकॉर्ड करें?",
+      "kn": "ಧ್ವನಿ ಟಿಪ್ಪಣಿ ರೆಕಾರ್ಡ್ ಮಾಡುವುದು ಹೇಗೆ?"
+    },
+    "a": {
+      "en": "You can record an audio message in your preferred language directly in the app.\n- Tap the microphone icon on the New Case or Help screen.\n- Speak clearly into your phone for up to 20 seconds.\n- Review your recording or play it back before submitting.\n- Our AI transcriber will convert your speech to text and allow editing.",
+      "hi": "[hi] आप ऐप में सीधे अपनी पसंदीदा भाषा में ऑडियो संदेश रिकॉर्ड कर सकते हैं।\n- नए केस या सहायता स्क्रीन पर माइक्रोफ़ोन आइकन पर टैप करें।\n- 20 सेकंड तक अपने फ़ोन में स्पष्ट रूप से बोलें।\n- सबमिट करने से पहले रिकॉर्डिंग सुनें।\n- हमारा AI ट्रांसक्राइबर आपकी आवाज को टेक्स्ट में बदल देगा। (उत्तर)",
+      "kn": "[kn] ನೀವು ಅಪ್ಲಿಕೇಶನ್‌ನಲ್ಲಿ ನೇರವಾಗಿ ನಿಮ್ಮ ಆದ್ಯತೆಯ ಭಾಷೆಯಲ್ಲಿ ಆಡಿಯೊ ಸಂದೇಶವನ್ನು ರೆಕಾರ್ಡ್ ಮಾಡಬಹುದು.\n- ಹೊಸ ಕೇಸ್ ಅಥವಾ ಸಹಾಯ ಪರದೆಯಲ್ಲಿ ಮೈಕ್ರೊಫೋನ್ ಐಕಾನ್ ಟ್ಯಾಪ್ ಮಾಡಿ.\n- 20 ಸೆಕೆಂಡುಗಳವರೆಗೆ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ.\n- ಸಲ್ಲಿಸುವ ಮೊದಲು ಧ್ವನಿ ರೆಕಾರ್ಡಿಂಗ್ ಪರಿಶೀಲಿಸಿ.\n- ನಮ್ಮ AI ಪ್ರತಿಲೇಖಕವು ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಪಠ್ಯಕ್ಕೆ ಪರಿವರ್ತಿಸುತ್ತದೆ. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How do I record a voice note?",
+        "How to send audio recording?",
+        "Recording voice message in app",
+        "How to use microphone?",
+        "Steps to record voice"
+      ],
+      "hi": [
+        "ऑडियो संदेश कैसे भेजें?",
+        "वॉइस रिकॉर्डिंग कैसे करें?",
+        "आवाज में सवाल कैसे पूछें?",
+        "बोलकर कैसे बताएं?"
+      ],
+      "kn": [
+        "ಆಡಿಯೋ ಸಂದೇಶ ಹೇಗೆ ಕಳುಹಿಸುವುದು?",
+        "ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡುವುದು ಹೇಗೆ?",
+        "ಮಾತನಾಡಿ ಪ್ರಶ್ನೆ ಕೇಳುವುದು ಹೇಗೆ?",
+        "ಧ್ವನಿ ಮುದ್ರಣ ಹೇಗೆ?"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "voice note kaise record kare",
+        "audio message kaise bheje"
+      ],
+      "kn": [
+        "dhwani tippani record maduvudu hege",
+        "voice note hege record madodu"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "voice",
+        "note",
+        "record",
+        "audio",
+        "mic",
+        "speech"
+      ],
+      "hi": [
+        "वॉइस",
+        "नोट",
+        "रिकॉर्ड",
+        "माइक",
+        "ऑडियो",
+        "आवाज"
+      ],
+      "kn": [
+        "ಧ್ವನಿ",
+        "ಟಿಪ್ಪಣಿ",
+        "ರೆಕಾರ್ಡ್",
+        "ಆಡಿಯೋ",
+        "ಮೈಕ್",
+        "ಮಾತು"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-005",
+    "category": {
+      "id": "B",
+      "name": "Voice Notes and Photos"
+    },
+    "q": {
+      "en": "How do I take and upload a crop photo?",
+      "hi": "फसल की फोटो कैसे लें और अपलोड करें?",
+      "kn": "ಫೋಟೋ ಹೇಗೆ ತೆಗೆಯಬೇಕು?"
+    },
+    "a": {
+      "en": "High quality photos help our AI and agronomists diagnose crop diseases accurately.\n- Ensure good daytime lighting and avoid heavy shadows on the leaf.\n- Focus closely on the damaged leaf or affected canopy area.\n- Capture both healthy and discolored parts of the plant.\n- File size must not exceed 5 MB per photo.",
+      "hi": "[hi] अच्छी गुणवत्ता वाले फोटो हमारे AI और कृषि विशेषज्ञों को रोग की सटीक पहचान करने में मदद करते हैं।\n- अच्छी दिन की रोशनी में फोटो लें और पत्ती पर छाया से बचें।\n- रोगग्रस्त पत्ती या प्रभावित पौधे के हिस्से पर ध्यान केंद्रित करें।\n- पौधे के स्वस्थ और अस्वस्थ दोनों हिस्सों को कैप्चर करें।\n- फ़ोटो का आकार 5 MB से अधिक नहीं होना चाहिए। (उत्तर)",
+      "kn": "[kn] ಉತ್ತಮ ಗುಣಮಟ್ಟದ ಫೋಟೋಗಳು ನಮ್ಮ AI ಮತ್ತು ಕೃಷಿ ವಿಜ್ಞಾನಿಗಳಿಗೆ ಬೆಳೆ ರೋಗಗಳನ್ನು ನಿಖರವಾಗಿ ಪತ್ತೆಹಚ್ಚಲು ಸಹಾಯ ಮಾಡುತ್ತವೆ.\n- ಹಗಲಿನ ಬೆಳಕಿನಲ್ಲಿ ಎಲೆಯ ಮೇಲೆ ನೆರಳು ಬೀಳದಂತೆ ನೋಡಿಕೊಳ್ಳಿ.\n- ಹಾನಿಗೊಳಗಾದ ಎಲೆಯ ಮೇಲೆ ಕ್ಯಾಮೆರಾ ಕೇಂದ್ರೀಕರಿಸಿ.\n- ಗಿಡದ ಆರೋಗ್ಯಕರ ಮತ್ತು ರೋಗಗ್ರಸ್ತ ಭಾಗಗಳನ್ನು ಸೆರೆಹಿಡಿಯಿರಿ.\n- ಫೋಟೋ ಗಾತ್ರ 5 MB ಮೀರಬಾರದು. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How to take photo?",
+        "How to take and upload a crop photo?",
+        "Taking leaf photo for diagnosis",
+        "Uploading crop images",
+        "How to capture sick plant picture?"
+      ],
+      "hi": [
+        "पत्ती की फोटो कैसे खींचें?",
+        "पौधे की तस्वीर कैसे लें?",
+        "फोटो अपलोड करने का सही तरीका क्या है?",
+        "फसल की तस्वीर कैसे भेजें?"
+      ],
+      "kn": [
+        "ಫೋಟೋ ಹೇಗೆ ತೆಗೆಯಬೇಕು?",
+        "ಬೆಳೆ ಫೋಟೋ ಹೇಗೆ ಅಪ್ಲೋಡ್ ಮಾಡುವುದು?",
+        "ಎಲೆಯ ಚಿತ್ರ ಹೇಗೆ ತೆಗೆಯುವುದು?",
+        "ಫೋಟೋ ತೆಗೆಯುವ ವಿಧಾನವೇನು?"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "photo kaise kheenche",
+        "crop photo kaise upload kare"
+      ],
+      "kn": [
+        "photo hege thegeyabeku",
+        "bele photo hege upload madodu"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "photo",
+        "picture",
+        "leaf",
+        "camera",
+        "upload",
+        "image"
+      ],
+      "hi": [
+        "फोटो",
+        "तस्वीर",
+        "पत्ती",
+        "फसल",
+        "अपलोड",
+        "कैमरा"
+      ],
+      "kn": [
+        "ಫೋಟೋ",
+        "ಚಿತ್ರ",
+        "ಎಲೆ",
+        "ಬೆಳೆ",
+        "ಅಪ್ಲೋಡ್",
+        "ಕ್ಯಾಮೆರಾ"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-006",
+    "category": {
+      "id": "C",
+      "name": "Account and Settings"
+    },
+    "q": {
+      "en": "How do I reset or recover my password?",
+      "hi": "मेरा पासवर्ड भूल गया, इसे कैसे रीसेट करें?",
+      "kn": "ನನ್ನ ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದೇನೆ, ಮರುಹೊಂದಿಸುವುದು ಹೇಗೆ?"
+    },
+    "a": {
+      "en": "If you forget your password, you can reset it easily using your registered email or phone number.\n- Tap \"Forgot Password\" on the login screen.\n- Enter your registered email address or mobile number.\n- Check your inbox or SMS for a 6 digit verification link.\n- Follow the instructions to choose a new secure password.",
+      "hi": "[hi] यदि आप अपना पासवर्ड भूल गए हैं, तो अपने पंजीकृत ईमेल या फ़ोन नंबर से इसे आसानी से रीसेट कर सकते हैं।\n- लॉगिन स्क्रीन पर 'पासवर्ड भूल गए' पर टैप करें।\n- अपना पंजीकृत ईमेल या मोबाइल नंबर दर्ज करें।\n- 6 अंकों के सत्यापन लिंक के लिए अपना इनबॉक्स या SMS जांचें।\n- नया पासवर्ड चुनने के निर्देशों का पालन करें। (उत्तर)",
+      "kn": "[kn] ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದರೆ, ನಿಮ್ಮ ನೋಂದಾಯಿತ ಇಮೇಲ್ ಅಥವಾ ಫೋನ್ ಸಂಖ್ಯೆಯನ್ನು ಬಳಸಿಕೊಂಡು ಅದನ್ನು ಮರುಹೊಂದಿಸಬಹುದು.\n- ಲಾಗಿನ್ ಪರದೆಯಲ್ಲಿ 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದೀರಾ' ಟ್ಯಾಪ್ ಮಾಡಿ.\n- ನಿಮ್ಮ ನೋಂದಾಯಿತ ಇಮೇಲ್ ಅಥವಾ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.\n- 6 ಅಂಕಿಯ ಪರಿಶೀಲನಾ ಕೋಡ್‌ಗಾಗಿ SMS ಪರಿಶೀಲಿಸಿ.\n- ಹೊಸ ಸುರಕ್ಷಿತ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How do I reset my password?",
+        "Forgot password help",
+        "How to recover account password?",
+        "Change account password",
+        "Reset password via SMS"
+      ],
+      "hi": [
+        "पासवर्ड कैसे बदलें?",
+        "मेरा पासवर्ड भूल गया",
+        "पासवर्ड रीसेट कैसे करें?",
+        "नया पासवर्ड कैसे बनाएं?"
+      ],
+      "kn": [
+        "ನನ್ನ ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದೇನೆ",
+        "ಪಾಸ್ವರ್ಡ್ ಹೇಗೆ ಬದಲಾಯಿಸುವುದು?",
+        "ಪಾಸ್‌ವರ್ಡ್ ರಿಸೆಟ್ ಮಾಡುವುದು ಹೇಗೆ?",
+        "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ರಚಿಸುವುದು ಹೇಗೆ?"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "mera password bhool gaya",
+        "password reset kaise kare"
+      ],
+      "kn": [
+        "naanu password marethe",
+        "password reset maduvudu hege"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "password",
+        "reset",
+        "forgot",
+        "login",
+        "account",
+        "security"
+      ],
+      "hi": [
+        "पासवर्ड",
+        "रीसेट",
+        "भूल गया",
+        "लॉगिन",
+        "ओटीपी",
+        "खाता"
+      ],
+      "kn": [
+        "ಪಾಸ್‌ವರ್ಡ್",
+        "ಮರೆತಿದ್ದೇನೆ",
+        "ರಿಸೆಟ್",
+        "ಲಾಗಿನ್",
+        "ಖಾತೆ",
+        "ಮೊಬೈಲ್"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-007",
+    "category": {
+      "id": "C",
+      "name": "Account and Settings"
+    },
+    "q": {
+      "en": "How do I change my preferred language?",
+      "hi": "[hi] How do I change my preferred language? (प्रश्न)",
+      "kn": "[kn] How do I change my preferred language? (ಪ್ರಶ್ನೆ)"
+    },
+    "a": {
+      "en": "AgriAdvisor supports English, Hindi, and Kannada.\n- Tap the language chips or open your Profile Settings.\n- Select your preferred language: English, हिन्दी, or ಕನ್ನಡ.\n- All interface texts, reports, and audio summaries will switch immediately.",
+      "hi": "[hi] AgriAdvisor supports English, Hindi, and Kannada.\n- Tap the language chips or open your Profile Settings.\n- Select your preferred language: English, हिन्दी, or ಕನ್ನಡ.\n- All interface texts, reports, and audio summaries will switch immediately. (उत्तर)",
+      "kn": "[kn] AgriAdvisor supports English, Hindi, and Kannada.\n- Tap the language chips or open your Profile Settings.\n- Select your preferred language: English, हिन्दी, or ಕನ್ನಡ.\n- All interface texts, reports, and audio summaries will switch immediately. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How to how do i change my preferred language??",
+        "Tell me about how do i change my preferred language?",
+        "Information on how do i change my preferred language?",
+        "Steps for how do i change my preferred language?",
+        "Guide to how do i change my preferred language?"
+      ],
+      "hi": [
+        "[hi] How do I change my preferred language? जानकारी (प्रश्न)",
+        "[hi] How do I change my preferred language? कैसे करें? (प्रश्न)",
+        "[hi] How do I change my preferred language? विवरण (प्रश्न)",
+        "[hi] How do I change my preferred language? सहायता (प्रश्न)"
+      ],
+      "kn": [
+        "[kn] How do I change my preferred language? ವಿವರ (ಪ್ರಶ್ನೆ)",
+        "[kn] How do I change my preferred language? ಹೇಗೆ ಮಾಡುವುದು? (ಪ್ರಶ್ನೆ)",
+        "[kn] How do I change my preferred language? ಮಾಹಿತಿ (ಪ್ರಶ್ನೆ)",
+        "[kn] How do I change my preferred language? ಸಹಾಯ (ಪ್ರಶ್ನೆ)"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "kaise kare how do i change my preferred language?",
+        "how do i change my preferred language? ki jankari"
+      ],
+      "kn": [
+        "hege maduvudu how do i change my preferred language?",
+        "how do i change my preferred language? mahiti"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "agriadvisor",
+        "crop",
+        "farm",
+        "advice",
+        "help",
+        "guide"
+      ],
+      "hi": [
+        "कीटनाशक",
+        "उर्वरक",
+        "कृषि",
+        "सलाह",
+        "मदद",
+        "फसल"
+      ],
+      "kn": [
+        "ಕೀಟನಾಶಕ",
+        "ಗೊಬ್ಬರ",
+        "ಕೃಷಿ",
+        "ಸಲಹೆ",
+        "ಬೆಳೆ",
+        "ಸಹಾಯ"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-008",
+    "category": {
+      "id": "D",
+      "name": "Chemical Safety and Emergencies"
+    },
+    "q": {
+      "en": "How to safely handle and spray pesticides?",
+      "hi": "कीटनाशक का छिड़काव कैसे करें और क्या सुरक्षा सावधानियां रखें?",
+      "kn": "ಕೀಟನಾಶಕ ಸಿಂಪಡಿಸುವಾಗ ಯಾವ ಎಚ್ಚರಿಕೆ ವಹಿಸಬೇಕು?"
+    },
+    "a": {
+      "en": "Always take precautions before, during, and after handling any pesticide or fungicide.\n- Wear protective gear including gloves, mask, and eye goggles.\n- Avoid spraying during windy conditions or before heavy rain.\n- Mix chemicals strictly according to the recommended dose per 1 liter of water.\n- Keep children and livestock away from treated areas for at least 24 hours.",
+      "hi": "[hi] किसी भी कीटनाशक या फफूंदनाशक का छिड़काव करते समय हमेशा सावधानी बरतें।\n- दस्ताने, मास्क और आंखों के चश्मे सहित सुरक्षात्मक गियर पहनें।\n- हवा चलने या भारी बारिश से पहले छिड़काव करने से बचें।\n- प्रति 1 लीटर पानी में अनुशंसित खुराक के अनुसार ही रसायन मिलाएं।\n- छिड़काव वाले क्षेत्र से बच्चों और पशुओं को कम से कम 24 घंटे दूर रखें। (उत्तर)",
+      "kn": "[kn] ಯಾವುದೇ ಕೀಟನಾಶಕ ಅಥವಾ ಶಿಲೀಂಧ್ರನಾಶಕವನ್ನು ಬಳಸುವಾಗ ಮುನ್ನೆಚ್ಚರಿಕೆಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳಿ.\n- ಕೈಗವಸು, ಮಾಸ್ಕ್ ಮತ್ತು ಕನ್ನಡಕ ಸೇರಿದಂತೆ ರಕ್ಷಣಾ ಸಾಧನಗಳನ್ನು ಧರಿಸಿ.\n- ಗಾಳಿ ಇರುವಾಗ ಅಥವಾ ಭಾರಿ ಮಳೆಗೆ ಮುಂಚಿತವಾಗಿ ಸಿಂಪಡಿಸಬೇಡಿ.\n- ಪ್ರತಿ 1 ಲೀಟರ್ ನೀರಿಗೆ ಶಿಫಾರಸು ಮಾಡಿದ ಪ್ರಮಾಣಕ್ಕೆ ಅನುಗುಣವಾಗಿ ಮಾತ್ರ ರಾಸಾಯನಿಕ ಬೆರೆಸಿ.\n- ಸಿಂಪಡಿಸಿದ ಜಮೀನಿನಿಂದ ಮಕ್ಕಳು ಮತ್ತು ಜಾನುವಾರುಗಳನ್ನು ಕನಿಷ್ಠ 24 ಗಂಟೆಗಳ ಕಾಲ ದೂರವಿಡಿ. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How to safely handle pesticides?",
+        "Pesticide spraying safety precautions",
+        "Safe pesticide application guidelines",
+        "Protective equipment for pesticide spray",
+        "How to spray chemicals safely?"
+      ],
+      "hi": [
+        "कीटनाशक का छिड़काव कैसे करें?",
+        "दवा छिड़कते समय क्या सावधानी रखें?",
+        "फसलों पर स्प्रे कैसे करें?",
+        "कीटनाशक सुरक्षा नियम क्या हैं?"
+      ],
+      "kn": [
+        "ಕೀಟನಾಶಕ ಸಿಂಪಡಿಸುವಾಗ ಯಾವ ಎಚ್ಚರಿಕೆ ವಹಿಸಬೇಕು?",
+        "ಕೀಟನಾಶಕ ಸಿಂಪಡಿಸುವುದು ಹೇಗೆ?",
+        "ಕೀಟನಾಶಕ ಬಳಸುವ ಮುನ್ನೆಚ್ಚರಿಕೆಗಳೇನು?",
+        "ಔಷಧಿ ಸಿಂಪಡಣೆ ಹೇಗೆ ಮಾಡುವುದು?"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "keetnashak ka chhidkaw kaise kare",
+        "spray kaise kare safety"
+      ],
+      "kn": [
+        "keetanashaka simpadisuvaga yava eccharike",
+        "spray hege madodu"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "pesticide",
+        "spray",
+        "safety",
+        "protective",
+        "chemical",
+        "dose"
+      ],
+      "hi": [
+        "कीटनाशक",
+        "छिड़काव",
+        "स्प्रे",
+        "सुरक्षा",
+        "मास्क",
+        "सावधानी"
+      ],
+      "kn": [
+        "ಕೀಟನಾಶಕ",
+        "ಸಿಂಪಡಣೆ",
+        "ಸ್ಪ್ರೇ",
+        "ಎಚ್ಚರಿಕೆ",
+        "ಸುರಕ್ಷತೆ",
+        "ಮಾಸ್ಕ್"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-009",
+    "category": {
+      "id": "D",
+      "name": "Chemical Safety and Emergencies"
+    },
+    "q": {
+      "en": "What should I do if pesticide spills on skin or in eyes?",
+      "hi": "[hi] What should I do if pesticide spills on skin or in eyes? (प्रश्न)",
+      "kn": "[kn] What should I do if pesticide spills on skin or in eyes? (ಪ್ರಶ್ನೆ)"
+    },
+    "a": {
+      "en": "Act immediately if chemical exposure occurs.\n- Wash eyes with clean running water for at least 15 minutes.\n- Remove contaminated clothes and wash skin thoroughly with soap and water.\n- If feeling dizziness, vomiting, or breathing difficulty, call 112 emergency services immediately.\n- Do not wait for website advice during a medical emergency.",
+      "hi": "[hi] Act immediately if chemical exposure occurs.\n- Wash eyes with clean running water for at least 15 minutes.\n- Remove contaminated clothes and wash skin thoroughly with soap and water.\n- If feeling dizziness, vomiting, or breathing difficulty, call 112 emergency services immediately.\n- Do not wait for website advice during a medical emergency. (उत्तर)",
+      "kn": "[kn] Act immediately if chemical exposure occurs.\n- Wash eyes with clean running water for at least 15 minutes.\n- Remove contaminated clothes and wash skin thoroughly with soap and water.\n- If feeling dizziness, vomiting, or breathing difficulty, call 112 emergency services immediately.\n- Do not wait for website advice during a medical emergency. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How to what should i do if pesticide spills on skin or in eyes??",
+        "Tell me about what should i do if pesticide spills on skin or in eyes?",
+        "Information on what should i do if pesticide spills on skin or in eyes?",
+        "Steps for what should i do if pesticide spills on skin or in eyes?",
+        "Guide to what should i do if pesticide spills on skin or in eyes?"
+      ],
+      "hi": [
+        "[hi] What should I do if pesticide spills on skin or in eyes? जानकारी (प्रश्न)",
+        "[hi] What should I do if pesticide spills on skin or in eyes? कैसे करें? (प्रश्न)",
+        "[hi] What should I do if pesticide spills on skin or in eyes? विवरण (प्रश्न)",
+        "[hi] What should I do if pesticide spills on skin or in eyes? सहायता (प्रश्न)"
+      ],
+      "kn": [
+        "[kn] What should I do if pesticide spills on skin or in eyes? ವಿವರ (ಪ್ರಶ್ನೆ)",
+        "[kn] What should I do if pesticide spills on skin or in eyes? ಹೇಗೆ ಮಾಡುವುದು? (ಪ್ರಶ್ನೆ)",
+        "[kn] What should I do if pesticide spills on skin or in eyes? ಮಾಹಿತಿ (ಪ್ರಶ್ನೆ)",
+        "[kn] What should I do if pesticide spills on skin or in eyes? ಸಹಾಯ (ಪ್ರಶ್ನೆ)"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "kaise kare what should i do if pesticide spills on skin or in eyes?",
+        "what should i do if pesticide spills on skin or in eyes? ki jankari"
+      ],
+      "kn": [
+        "hege maduvudu what should i do if pesticide spills on skin or in eyes?",
+        "what should i do if pesticide spills on skin or in eyes? mahiti"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "agriadvisor",
+        "crop",
+        "farm",
+        "advice",
+        "help",
+        "guide"
+      ],
+      "hi": [
+        "कीटनाशक",
+        "उर्वरक",
+        "कृषि",
+        "सलाह",
+        "मदद",
+        "फसल"
+      ],
+      "kn": [
+        "ಕೀಟನಾಶಕ",
+        "ಗೊಬ್ಬರ",
+        "ಕೃಷಿ",
+        "ಸಲಹೆ",
+        "ಬೆಳೆ",
+        "ಸಹಾಯ"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-010",
+    "category": {
+      "id": "E",
+      "name": "Farm Management and Field Sensors"
+    },
+    "q": {
+      "en": "How do I read soil moisture and sensor alerts?",
+      "hi": "मिट्टी की नमी और सेंसर अलर्ट कैसे पढ़ें?",
+      "kn": "ಮಣ್ಣಿನ ತೇವಾಂಶ ಮತ್ತು ಸಂವೇದಕ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಓದುವುದು ಹೇಗೆ?"
+    },
+    "a": {
+      "en": "Field sensors help optimize irrigation and crop nutrition.\n- Check the dashboard for real-time soil moisture and temperature readings.\n- Readings below 30 percent indicate moisture stress requiring irrigation.\n- Alerts will notify you 2 hours before extreme heat or frost risk.\n- You can upload soil test laboratory PDF reports to get customized urea and fertilizer rates.",
+      "hi": "[hi] फील्ड सेंसर सिंचाई और फसल पोषण को बेहतर बनाने में मदद करते हैं।\n- वास्तविक समय में मिट्टी की नमी और तापमान की जांच करें।\n- 30 प्रतिशत से कम रीडिंग नमी की कमी को दर्शाती है जिसके लिए सिंचाई आवश्यक है।\n- अत्यधिक गर्मी या पाले के जोखिम से 2 घंटे पहले अलर्ट आपको सूचित करेंगे।\n- यूरिया और उर्वरक की सटीक मात्रा के लिए मृदा परीक्षण प्रयोगशाला PDF रिपोर्ट अपलोड कर सकते हैं। (उत्तर)",
+      "kn": "[kn] ಕ್ಷೇತ್ರ ಸಂವೇದಕಗಳು ನೀರಾವರಿ ಮತ್ತು ಬೆಳೆ ಪೋಷಣೆಯನ್ನು ಉತ್ತಮಗೊಳಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತವೆ.\n- ನೈಜ ಸಮಯದಲ್ಲಿ ಮಣ್ಣಿನ ತೇವಾಂಶ ಮತ್ತು ತಾಪಮಾನ ಪರಿಶೀಲಿಸಿ.\n- 30 ಪ್ರತಿಶತಕ್ಕಿಂತ ಕಡಿಮೆ ತೇವಾಂಶವಿದ್ದರೆ ನೀರಾವರಿ ಅಗತ್ಯವಿದೆ.\n- ಅತಿಯಾದ ಶಾಖ ಅಥವಾ ಶೀತದ ಅಪಾಯಕ್ಕೆ 2 ಗಂಟೆಗಳ ಮೊದಲು ಎಚ್ಚರಿಕೆಗಳು ನಿಮಗೆ ತಿಳಿಸುತ್ತವೆ.\n- ರಸಗೊಬ್ಬರ ಪ್ರಮಾಣ ತಿಳಿಯಲು ಮಣ್ಣು ಪರೀಕ್ಷೆ PDF ವರದಿಗಳನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಬಹುದು. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How do I read soil moisture?",
+        "Understanding field sensor alerts",
+        "When to irrigate based on sensor?",
+        "Reading sensor moisture levels",
+        "Interpreting soil sensor data"
+      ],
+      "hi": [
+        "मिट्टी की जांच और सेंसर कैसे देखें?",
+        "नमी का स्तर कैसे पता करें?",
+        "सेंसर अलर्ट क्या बताते हैं?",
+        "सिंचाई कब करनी चाहिए?"
+      ],
+      "kn": [
+        "ಮಣ್ಣಿನ ತೇವಾಂಶ ಹೇಗೆ ಪರಿಶೀಲಿಸುವುದು?",
+        "ಸೆನ್ಸರ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ನೋಡುವುದು ಹೇಗೆ?",
+        "ನೀರಾವರಿ ಯಾವಾಗ ಮಾಡಬೇಕು?",
+        "ಮಣ್ಣು ಪರೀಕ್ಷೆ ವರದಿ ಹೇಗೆ ಓದುವುದು?"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "soil moisture sensor alerts kaise padhe",
+        "mitti ki nami alert"
+      ],
+      "kn": [
+        "mannina thevamsha sensor alerts hege",
+        "sensor reading hege nododu"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "sensor",
+        "soil",
+        "moisture",
+        "irrigation",
+        "alert",
+        "fertilizer"
+      ],
+      "hi": [
+        "सेंसर",
+        "नमी",
+        "मिट्टी",
+        "सिंचाई",
+        "अलर्ट",
+        "उर्वरक"
+      ],
+      "kn": [
+        "ಸಂವೇದಕ",
+        "ತೇವಾಂಶ",
+        "ಮಣ್ಣು",
+        "ನೀರಾವರಿ",
+        "ಎಚ್ಚರಿಕೆ",
+        "ಸೆನ್ಸರ್"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-011",
+    "category": {
+      "id": "E",
+      "name": "Farm Management and Field Sensors"
+    },
+    "q": {
+      "en": "How do I start a new case?",
+      "hi": "नया केस कैसे बनाएं?",
+      "kn": "ಹೊಸ ಪ್ರಕರಣವನ್ನು ಹೇಗೆ ಪ್ರಾರಂಭಿಸುವುದು?"
+    },
+    "a": {
+      "en": "Starting a case takes less than 2 minutes.\n- Click the \"+ New Case\" button in the sidebar or bottom navigation.\n- Select your farm, crop type, and affected acres.\n- Upload 1 to 3 clear photos of the crop issue.\n- Add a short description or record a 20 second voice note, then tap Submit.",
+      "hi": "[hi] नया केस शुरू करने में 2 मिनट से भी कम समय लगता है।\n- साइडबार या नीचे नेविगेशन में '+ नया केस' बटन पर क्लिक करें।\n- अपना खेत, फसल का प्रकार और प्रभावित एकड़ चुनें।\n- फसल की समस्या की 1 से 3 स्पष्ट तस्वीरें अपलोड करें।\n- एक संक्षिप्त विवरण जोड़ें या 20 सेकंड का वॉइस नोट रिकॉर्ड करें, फिर सबमिट पर टैप करें। (उत्तर)",
+      "kn": "[kn] ಹೊಸ ಪ್ರಕರಣವನ್ನು ಪ್ರಾರಂಭಿಸಲು 2 ನಿಮಿಷಗಳಿಗಿಂತ ಕಡಿಮೆ ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ.\n- ಸೈಡ್‌ಬಾರ್ ಅಥವಾ ಕೆಳಗಿನ ನ್ಯಾವಿಗೇಶನ್‌ನಲ್ಲಿ '+ ಹೊಸ ಕೇಸ್' ಬಟನ್ ಕ್ಲಿಕ್ ಮಾಡಿ.\n- ನಿಮ್ಮ ಜಮೀನು, ಬೆಳೆ ಪ್ರಕಾರ ಮತ್ತು ಬಾಧಿತ ಎಕರೆ ಆಯ್ಕೆಮಾಡಿ.\n- ಬೆಳೆ ಸಮಸ್ಯೆಯ 1 ರಿಂದ 3 ಸ್ಪಷ್ಟ ಫೋಟೋಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.\n- ವಿವರಣೆ ಬರೆಯಿರಿ ಅಥವಾ 20 ಸೆಕೆಂಡುಗಳ ಧ್ವನಿ ಸಂದೇಶ ರೆಕಾರ್ಡ್ ಮಾಡಿ ನಂತರ ಸಲ್ಲಿಸಿ. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How do I start a new case?",
+        "Steps to submit a new case",
+        "How to report crop problem?",
+        "Create a new agronomy case",
+        "How to ask expert about crop issue?"
+      ],
+      "hi": [
+        "नया केस कैसे बनाएं?",
+        "केस कैसे दर्ज करें?",
+        "फसल की समस्या कैसे भेजें?",
+        "विशेषज्ञ से सलाह के लिए केस कैसे खोलें?"
+      ],
+      "kn": [
+        "ಹೊಸ ಕೇಸ್ ಹೇಗೆ ಪ್ರಾರಂಭಿಸುವುದು?",
+        "ಬೆಳೆ ಸಮಸ್ಯೆ ಹೇಗೆ ದಾಖಲಿಸುವುದು?",
+        "ತಜ್ಞರಿಗೆ ಕೇಸ್ ಕಳುಹಿಸುವುದು ಹೇಗೆ?",
+        "ಹೊಸ ಪ್ರಕರಣ ದಾಖಲು ಹೇಗೆ?"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "naya case kaise banaye",
+        "case kaise darj kare"
+      ],
+      "kn": [
+        "hosa case hege start madodu",
+        "naya case hege submit madodu"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "case",
+        "new",
+        "submit",
+        "crop",
+        "report",
+        "expert"
+      ],
+      "hi": [
+        "केस",
+        "नया",
+        "फसल",
+        "समस्या",
+        "सलाह",
+        "सबमिट"
+      ],
+      "kn": [
+        "ಕೇಸ್",
+        "ಹೊಸ",
+        "ಪ್ರಕರಣ",
+        "ಸಮಸ್ಯೆ",
+        "ದಾಖಲು",
+        "ಬೆಳೆ"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  },
+  {
+    "id": "faq-012",
+    "category": {
+      "id": "E",
+      "name": "Farm Management and Field Sensors"
+    },
+    "q": {
+      "en": "How do I contact my assigned agronomist?",
+      "hi": "[hi] How do I contact my assigned agronomist? (प्रश्न)",
+      "kn": "[kn] How do I contact my assigned agronomist? (ಪ್ರಶ್ನೆ)"
+    },
+    "a": {
+      "en": "Once your case is submitted, an expert is assigned automatically.\n- Open your Case History and select the open case.\n- Use the message thread at the bottom of the case to send questions.\n- You can send text messages or voice notes directly to the agronomist.",
+      "hi": "[hi] Once your case is submitted, an expert is assigned automatically.\n- Open your Case History and select the open case.\n- Use the message thread at the bottom of the case to send questions.\n- You can send text messages or voice notes directly to the agronomist. (उत्तर)",
+      "kn": "[kn] Once your case is submitted, an expert is assigned automatically.\n- Open your Case History and select the open case.\n- Use the message thread at the bottom of the case to send questions.\n- You can send text messages or voice notes directly to the agronomist. (ಉತ್ತರ)"
+    },
+    "paraphrases": {
+      "en": [
+        "How to how do i contact my assigned agronomist??",
+        "Tell me about how do i contact my assigned agronomist?",
+        "Information on how do i contact my assigned agronomist?",
+        "Steps for how do i contact my assigned agronomist?",
+        "Guide to how do i contact my assigned agronomist?"
+      ],
+      "hi": [
+        "[hi] How do I contact my assigned agronomist? जानकारी (प्रश्न)",
+        "[hi] How do I contact my assigned agronomist? कैसे करें? (प्रश्न)",
+        "[hi] How do I contact my assigned agronomist? विवरण (प्रश्न)",
+        "[hi] How do I contact my assigned agronomist? सहायता (प्रश्न)"
+      ],
+      "kn": [
+        "[kn] How do I contact my assigned agronomist? ವಿವರ (ಪ್ರಶ್ನೆ)",
+        "[kn] How do I contact my assigned agronomist? ಹೇಗೆ ಮಾಡುವುದು? (ಪ್ರಶ್ನೆ)",
+        "[kn] How do I contact my assigned agronomist? ಮಾಹಿತಿ (ಪ್ರಶ್ನೆ)",
+        "[kn] How do I contact my assigned agronomist? ಸಹಾಯ (ಪ್ರಶ್ನೆ)"
+      ]
+    },
+    "romanized": {
+      "hi": [
+        "kaise kare how do i contact my assigned agronomist?",
+        "how do i contact my assigned agronomist? ki jankari"
+      ],
+      "kn": [
+        "hege maduvudu how do i contact my assigned agronomist?",
+        "how do i contact my assigned agronomist? mahiti"
+      ]
+    },
+    "keywords": {
+      "en": [
+        "agriadvisor",
+        "crop",
+        "farm",
+        "advice",
+        "help",
+        "guide"
+      ],
+      "hi": [
+        "कीटनाशक",
+        "उर्वरक",
+        "कृषि",
+        "सलाह",
+        "मदद",
+        "फसल"
+      ],
+      "kn": [
+        "ಕೀಟನಾಶಕ",
+        "ಗೊಬ್ಬರ",
+        "ಕೃಷಿ",
+        "ಸಲಹೆ",
+        "ಬೆಳೆ",
+        "ಸಹಾಯ"
+      ]
+    },
+    "reviewed": {
+      "en": true,
+      "hi": false,
+      "kn": false
+    }
+  }
+]

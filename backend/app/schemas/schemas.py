@@ -704,6 +704,15 @@ class NotificationPrefsUpdate(BaseModel):
     channel_prefs: Optional[Dict[str, bool]] = None
     email: Optional[str] = None
     phone: Optional[str] = None
+    full_name: Optional[str] = None
+
+
+class UserProfileUpdate(BaseModel):
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    language: Optional[str] = None
+    channel_prefs: Optional[Dict[str, bool]] = None
 
 
 class OutcomeReportIn(BaseModel):
@@ -1083,4 +1092,44 @@ class AdminDemoResetResponse(BaseModel):
     success: bool
     message: str
     deleted: Dict[str, int]
+
+
+# -----------------------------
+# Agronomist Application Schemas
+# -----------------------------
+class AgronomistApplicationCreate(BaseModel):
+    full_name: str
+    email: EmailStr
+    qualification: str
+    experience: str
+    country_code: str = "+91"
+    mobile_no: str
+    dob: Optional[str] = None
+
+
+class AgronomistApplicationRead(BaseModel):
+    id: int
+    full_name: str
+    email: str
+    qualification: str
+    experience: str
+    country_code: str
+    mobile_no: str
+    resume_path: Optional[str] = None
+    resume_filename: Optional[str] = None
+    dob: Optional[str] = None
+    status: str
+    reviewed_by: Optional[int] = None
+    reviewed_at: Optional[datetime.datetime] = None
+    review_notes: Optional[str] = None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime
+
+    class Config:
+        from_attributes = True
+
+
+class AgronomistApplicationAction(BaseModel):
+    action: str = Field(..., description="'accept', 'hold', or 'reject'")
+    notes: Optional[str] = None
 

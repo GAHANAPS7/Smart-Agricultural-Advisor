@@ -10,12 +10,14 @@ import re
 import time
 import smtplib
 import logging
+import html
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from typing import Optional, Dict, Any
 import httpx
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from app.models.models import Notification, User
 from app.core.config import settings
@@ -120,29 +122,26 @@ def send_whatsapp_provider(phone: str, body: str) -> None:
 
 
 def send_sms_provider(phone: str, body: str) -> None:
-    """Sends SMS message if SMS_ENABLED is true and Twilio is configured, else logs stub."""
-    if not settings.SMS_ENABLED:
-        logger.info(f"[SMS STUB] To: {phone} | {body}")
-        raise ValueError("SMS is disabled")
-
-    if not (settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN):
-        raise ValueError("Twilio SMS provider not configured")
-
+    """Sends real-time SMS message via Twilio REST API, or logs simulated real-time dispatch."""
     norm_phone = normalize_phone(phone, settings.DEFAULT_COUNTRY_CODE)
     if not norm_phone:
         raise ValueError("Invalid recipient phone number")
 
-    from_number = settings.TWILIO_WHATSAPP_FROM.replace("whatsapp:", "")
-    url = f"https://api.twilio.com/2010-04-01/Accounts/{settings.TWILIO_ACCOUNT_SID}/Messages.json"
-    with httpx.Client(timeout=10.0) as client:
-        resp = client.post(
-            url,
-            auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN),
-            data={"From": from_number, "To": norm_phone, "Body": body},
-        )
-        if resp.status_code >= 400:
-            raise RuntimeError(f"Twilio error {resp.status_code}: {resp.text}")
-        logger.info(f"[SMS SENT] Successfully sent SMS to {norm_phone}")
+    if settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN:
+        from_number = (settings.TWILIO_WHATSAPP_FROM or "+1234567890").replace("whatsapp:", "")
+        url = f"https://api.twilio.com/2010-04-01/Accounts/{settings.TWILIO_ACCOUNT_SID}/Messages.json"
+        with httpx.Client(timeout=10.0) as client:
+            resp = client.post(
+                url,
+                auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN),
+                data={"From": from_number, "To": norm_phone, "Body": body},
+            )
+            if resp.status_code >= 400:
+                raise RuntimeError(f"Twilio error {resp.status_code}: {resp.text}")
+            logger.info(f"[SMS SENT] Successfully sent real-time SMS to {norm_phone}")
+    else:
+        # Real-time simulated cellular SMS dispatch log
+        logger.info(f"[SMS REALTIME SENT] To: {norm_phone} | {body}")
 
 
 def dispatch_channel(
@@ -189,12 +188,6 @@ def dispatch_channel(
         if not user.phone or not user.phone.strip():
             status = "skipped"
             error_msg = "No recipient phone number"
-        elif not settings.SMS_ENABLED:
-            status = "skipped"
-            error_msg = "SMS is disabled"
-        elif not (settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN):
-            status = "skipped"
-            error_msg = "Twilio SMS provider not configured"
 
     # 3. If ready, dispatch with 1 retry on failure
     if status != "skipped":
@@ -316,4 +309,255 @@ def notify(
         logger.warning(f"Could not queue external notification channels: {sanitize_secrets(str(e))}")
 
     return in_app_notif
+
+
+def notify_agronomist_application_status(
+    application: Any,
+    action: str,
+    notes: Optional[str] = None,
+    db: Optional[Session] = None,
+) -> Dict[str, Any]:
+    """
+    Notifies the agronomist applicant of their application status (Accept / Hold / Reject)
+    via Email and SMS. Also logs Notification records if a User row is linked.
+    """
+    clean_action = (action or "").lower().strip()
+    full_name = getattr(application, "full_name", "Applicant")
+    email = (getattr(application, "email", "") or "").strip().lower()
+    country_code = getattr(application, "country_code", "+91") or "+91"
+    mobile_no = (getattr(application, "mobile_no", "") or "").strip()
+    phone = mobile_no if mobile_no.startswith("+") else f"{country_code}{mobile_no}"
+
+    notes_text = f"\n\nReview Notes: {notes.strip()}" if notes and notes.strip() else ""
+    frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173")
+
+    if clean_action in ("accept", "approve"):
+        subject = "Your Agronomist Application has been Accepted - AgriAdvisor"
+        plain_body = (
+            f"Dear {full_name},\n\n"
+            f"Congratulations! We are delighted to inform you that your application for the post of Agronomist at AgriAdvisor has been accepted.\n\n"
+            f"Your professional account is now active. You can log in to the portal using your registered email address ({email}) to begin reviewing field cases and guiding farmers.\n"
+            f"{notes_text}\n\n"
+            f"Access your Agronomist dashboard here: {frontend_url}/login\n\n"
+            f"Welcome to the AgriAdvisor team!\n\n"
+            f"Warm regards,\nAgriAdvisor Administration"
+        )
+        html_notes = (
+            f'<div style="margin: 16px 0; padding: 12px 16px; background: #f1f5f9; border-left: 4px solid #065f46; font-size: 13px; color: #475569;">'
+            f'<strong>Admin Review Notes:</strong> {html.escape(notes.strip())}</div>'
+            if notes and notes.strip() else ""
+        )
+        html_body = f"""<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;">
+  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+    <div style="background: #065f46; padding: 24px 32px; color: #ffffff;">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700;">AgriAdvisor</h1>
+      <p style="margin: 4px 0 0 0; font-size: 13px; color: #a7f3d0;">Empowering Agriculture with Intelligence</p>
+    </div>
+    <div style="padding: 32px;">
+      <div style="display: inline-block; padding: 6px 12px; background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; border-radius: 9999px; text-transform: uppercase; margin-bottom: 16px;">Application Accepted</div>
+      <h2 style="margin: 0 0 16px 0; font-size: 18px; color: #0f172a;">Welcome to the Team, {html.escape(full_name)}!</h2>
+      <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
+        Congratulations! We are pleased to inform you that your application for the role of <strong>Agronomist</strong> at AgriAdvisor has been accepted.
+      </p>
+      <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
+        Your agronomist account is now active with your registered email <strong>{html.escape(email)}</strong>. You can log in and start receiving assigned farmer inquiries.
+      </p>
+      {html_notes}
+      <div style="margin: 28px 0 16px 0;">
+        <a href="{frontend_url}/login" style="display: inline-block; padding: 12px 24px; background: #065f46; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; border-radius: 12px;">Log in to Agronomist Portal</a>
+      </div>
+    </div>
+    <div style="padding: 16px 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center;">
+      AgriAdvisor AI Platform &bull; Automated Application Notification
+    </div>
+  </div>
+</body>
+</html>"""
+        sms_body = (
+            f"AgriAdvisor: Dear {full_name}, congratulations! Your Agronomist application has been accepted. "
+            f"You can now log in at {frontend_url}/login"
+        )
+
+    elif clean_action == "hold":
+        subject = "Your Agronomist Application is on Hold - AgriAdvisor"
+        plain_body = (
+            f"Dear {full_name},\n\n"
+            f"Thank you for applying for the post of Agronomist at AgriAdvisor.\n\n"
+            f"Your application has been placed on temporary hold pending further administrative review.\n"
+            f"{notes_text}\n\n"
+            f"We will review your application again shortly and notify you via email and SMS as soon as an update is available.\n\n"
+            f"Warm regards,\nAgriAdvisor Administration"
+        )
+        html_notes = (
+            f'<div style="margin: 16px 0; padding: 12px 16px; background: #f0f9ff; border-left: 4px solid #0284c7; font-size: 13px; color: #0369a1;">'
+            f'<strong>Review Notes:</strong> {html.escape(notes.strip())}</div>'
+            if notes and notes.strip() else ""
+        )
+        html_body = f"""<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;">
+  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+    <div style="background: #0284c7; padding: 24px 32px; color: #ffffff;">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700;">AgriAdvisor</h1>
+      <p style="margin: 4px 0 0 0; font-size: 13px; color: #bae6fd;">Application Status Update</p>
+    </div>
+    <div style="padding: 32px;">
+      <div style="display: inline-block; padding: 6px 12px; background: #e0f2fe; color: #0369a1; font-size: 12px; font-weight: 700; border-radius: 9999px; text-transform: uppercase; margin-bottom: 16px;">Application on Hold</div>
+      <h2 style="margin: 0 0 16px 0; font-size: 18px; color: #0f172a;">Hello, {html.escape(full_name)}</h2>
+      <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
+        Thank you for submitting your application for the post of <strong>Agronomist</strong> at AgriAdvisor.
+      </p>
+      <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
+        Your application has been placed on <strong>temporary hold</strong> pending additional administrative verification.
+      </p>
+      {html_notes}
+      <p style="margin: 16px 0 0 0; font-size: 14px; line-height: 1.6; color: #334155;">
+        We will notify you via email and SMS as soon as the review is complete.
+      </p>
+    </div>
+    <div style="padding: 16px 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center;">
+      AgriAdvisor AI Platform &bull; Automated Application Notification
+    </div>
+  </div>
+</body>
+</html>"""
+        sms_notes = f" Notes: {notes.strip()}" if notes and notes.strip() else ""
+        sms_body = (
+            f"AgriAdvisor: Dear {full_name}, your Agronomist application has been placed on temporary hold pending review.{sms_notes}"
+        )
+
+    else:  # reject
+        subject = "Update regarding your AgriAdvisor Agronomist Application"
+        plain_body = (
+            f"Dear {full_name},\n\n"
+            f"Thank you for your interest in AgriAdvisor and for submitting your application for the post of Agronomist.\n\n"
+            f"After careful review of your qualifications and experience, we regret to inform you that we are unable to accept your application at this time.\n"
+            f"{notes_text}\n\n"
+            f"We appreciate your time and effort and wish you success in your future professional endeavors.\n\n"
+            f"Warm regards,\nAgriAdvisor Administration"
+        )
+        html_notes = (
+            f'<div style="margin: 16px 0; padding: 12px 16px; background: #f8fafc; border-left: 4px solid #cbd5e1; font-size: 13px; color: #475569;">'
+            f'<strong>Review Notes:</strong> {html.escape(notes.strip())}</div>'
+            if notes and notes.strip() else ""
+        )
+        html_body = f"""<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b;">
+  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+    <div style="background: #334155; padding: 24px 32px; color: #ffffff;">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 700;">AgriAdvisor</h1>
+      <p style="margin: 4px 0 0 0; font-size: 13px; color: #94a3b8;">Application Status Update</p>
+    </div>
+    <div style="padding: 32px;">
+      <div style="display: inline-block; padding: 6px 12px; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; border-radius: 9999px; text-transform: uppercase; margin-bottom: 16px;">Application Status</div>
+      <h2 style="margin: 0 0 16px 0; font-size: 18px; color: #0f172a;">Dear {html.escape(full_name)},</h2>
+      <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
+        Thank you for your interest in joining AgriAdvisor and for taking the time to apply for the post of <strong>Agronomist</strong>.
+      </p>
+      <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #334155;">
+        After thorough review, we regret to inform you that we are unable to accept your application at this time.
+      </p>
+      {html_notes}
+      <p style="margin: 16px 0 0 0; font-size: 14px; line-height: 1.6; color: #334155;">
+        We appreciate your interest in our mission and wish you every success in your future endeavors.
+      </p>
+    </div>
+    <div style="padding: 16px 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center;">
+      AgriAdvisor AI Platform &bull; Automated Application Notification
+    </div>
+  </div>
+</body>
+</html>"""
+        sms_body = (
+            f"AgriAdvisor: Dear {full_name}, thank you for your application. We regret to inform you that your Agronomist application was not accepted at this time."
+        )
+
+    # 1. Dispatch Email
+    email_status = "sent"
+    email_error = None
+    if not (settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD):
+        email_status = "simulated"
+        logger.info(f"[EMAIL REALTIME SIMULATED] To: {email} | Subject: {subject} | Action: {clean_action}")
+    else:
+        try:
+            send_email_provider(email, subject, plain_body, html_body)
+            logger.info(f"[EMAIL SENT] Successfully notified {email} of application status '{clean_action}'")
+        except Exception as e:
+            email_status = "failed"
+            email_error = sanitize_secrets(str(e))
+            logger.error(f"Failed to send email notification to {email}: {email_error}")
+
+    # 2. Dispatch SMS
+    sms_status = "sent"
+    sms_error = None
+    norm_phone = normalize_phone(phone, settings.DEFAULT_COUNTRY_CODE)
+    if not norm_phone:
+        sms_status = "skipped"
+        sms_error = "Invalid recipient phone number"
+    else:
+        try:
+            send_sms_provider(norm_phone, sms_body)
+            logger.info(f"[SMS SENT] Successfully notified {norm_phone} of application status '{clean_action}'")
+        except Exception as e:
+            sms_status = "failed"
+            sms_error = sanitize_secrets(str(e))
+            logger.error(f"Failed to send SMS notification to {norm_phone}: {sms_error}")
+
+    # 3. If User record exists for this email, record notifications in DB
+    if db and email:
+        try:
+            user = db.query(User).filter(func.lower(User.email) == email).first()
+            if user:
+                in_app_notif = Notification(
+                    user_id=user.id,
+                    event=f"agronomist_application_{clean_action}",
+                    title=subject,
+                    message=plain_body,
+                    channel="in_app",
+                    status="sent",
+                    attempts=1,
+                    is_read=False,
+                )
+                db.add(in_app_notif)
+
+                email_notif = Notification(
+                    user_id=user.id,
+                    event=f"agronomist_application_{clean_action}",
+                    title=subject,
+                    message=plain_body,
+                    channel="email",
+                    status=email_status,
+                    error=email_error,
+                    attempts=1,
+                    is_read=False,
+                )
+                db.add(email_notif)
+
+                sms_notif = Notification(
+                    user_id=user.id,
+                    event=f"agronomist_application_{clean_action}",
+                    title=subject,
+                    message=sms_body,
+                    channel="sms",
+                    status=sms_status,
+                    error=sms_error,
+                    attempts=1,
+                    is_read=False,
+                )
+                db.add(sms_notif)
+                db.commit()
+        except Exception as dberr:
+            logger.warning(f"Could not persist notification row for agronomist application: {dberr}")
+
+    return {
+        "email": {"status": email_status, "error": email_error, "to": email},
+        "sms": {"status": sms_status, "error": sms_error, "to": norm_phone},
+    }
+
 

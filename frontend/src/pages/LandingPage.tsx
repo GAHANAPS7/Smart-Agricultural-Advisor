@@ -16,7 +16,12 @@ import {
   AlertTriangle,
   ArrowRight,
   ShieldCheck,
-  Check
+  Check,
+  CheckCircle2,
+  FileText,
+  Briefcase,
+  GraduationCap,
+  UploadCloud,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
@@ -67,13 +72,26 @@ export const LandingPage: React.FC = () => {
   const location = useLocation();
   const { user, isAuthResolved, setUser, theme, toggleTheme, setLanguage } = useAppStore();
 
-  const [tab, setTab] = useState<'signin' | 'register'>('signin');
+  const [tab, setTab] = useState<'signin' | 'register' | 'agronomist'>('signin');
   const [showPassword, setShowPassword] = useState(false);
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
+
+  // Agronomist Registration form states
+  const [agroFullName, setAgroFullName] = useState('');
+  const [agroEmail, setAgroEmail] = useState('');
+  const [agroQualification, setAgroQualification] = useState('');
+  const [agroExperience, setAgroExperience] = useState('');
+  const [agroCountryCode, setAgroCountryCode] = useState('+91');
+  const [agroMobile, setAgroMobile] = useState('');
+  const [agroDob, setAgroDob] = useState('');
+  const [agroResume, setAgroResume] = useState<File | null>(null);
+  const [agroLoading, setAgroLoading] = useState(false);
+  const [agroSuccess, setAgroSuccess] = useState(false);
+  const [agroError, setAgroError] = useState<string | null>(null);
 
   const fromLocation = (location.state as any)?.from?.pathname;
 
@@ -248,6 +266,34 @@ export const LandingPage: React.FC = () => {
       setErrorMessage(mapErrorMessage(err));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const onApplyAgronomist = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAgroError(null);
+    if (!agroFullName.trim() || !agroEmail.trim() || !agroQualification.trim() || !agroExperience.trim() || !agroMobile.trim()) {
+      setAgroError('Please fill in all required fields marked with *');
+      return;
+    }
+    setAgroLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('full_name', agroFullName.trim());
+      formData.append('email', agroEmail.trim().toLowerCase());
+      formData.append('qualification', agroQualification.trim());
+      formData.append('experience', agroExperience.trim());
+      formData.append('country_code', agroCountryCode.trim());
+      formData.append('mobile_no', agroMobile.trim());
+      if (agroDob) formData.append('dob', agroDob.trim());
+      if (agroResume) formData.append('resume', agroResume);
+
+      await authApi.applyAgronomist(formData);
+      setAgroSuccess(true);
+    } catch (err: any) {
+      setAgroError(err?.message || 'Failed to submit application. Please try again.');
+    } finally {
+      setAgroLoading(false);
     }
   };
 
@@ -442,6 +488,7 @@ export const LandingPage: React.FC = () => {
                 onClick={() => {
                   setTab('register');
                   setErrorMessage(null);
+                  setAgroError(null);
                 }}
                 className={`flex-1 pb-3 text-xs sm:text-sm font-semibold border-b-2 text-center transition ${
                   tab === 'register'
@@ -449,7 +496,23 @@ export const LandingPage: React.FC = () => {
                     : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
                 }`}
               >
-                {t('auth.createAccount', 'Create farmer account')}
+                {t('auth.createAccount', 'Farmer Account')}
+              </button>
+              <button
+                type="button"
+                id="tab-agronomist"
+                onClick={() => {
+                  setTab('agronomist');
+                  setErrorMessage(null);
+                  setAgroError(null);
+                }}
+                className={`flex-1 pb-3 text-xs sm:text-sm font-semibold border-b-2 text-center transition ${
+                  tab === 'agronomist'
+                    ? 'border-emerald-700 text-emerald-800 dark:text-emerald-400'
+                    : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+                }`}
+              >
+                Apply as Agronomist
               </button>
             </div>
 
@@ -683,6 +746,199 @@ export const LandingPage: React.FC = () => {
                 </button>
               </form>
             )}
+
+            {/* TAB 3: AGRONOMIST APPLICATION FORM */}
+            {tab === 'agronomist' && (
+              <div className="space-y-4 text-xs">
+                {agroSuccess ? (
+                  <div className="p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto shadow-sm">
+                      <CheckCircle2 className="w-7 h-7" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                        Application Submitted Successfully!
+                      </h3>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                        Thank you, <strong className="text-emerald-700 dark:text-emerald-300">{agroFullName}</strong>. Your agronomist credentials and application have been sent to the Administrator for verification.
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-2">
+                        Once approved by admin, you will be onboarded to examine crops, provide real-time recommendations, and review farmer cases.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAgroSuccess(false);
+                        setTab('signin');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-semibold text-xs transition shadow-sm inline-block"
+                    >
+                      Return to Sign In
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={onApplyAgronomist} className="space-y-3.5">
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40 text-[11px] text-emerald-900 dark:text-emerald-300">
+                      <GraduationCap className="w-4 h-4 text-emerald-700 flex-shrink-0" />
+                      <span>Register to provide licensed crop diagnosis and expert review.</span>
+                    </div>
+
+                    {agroError && (
+                      <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-rose-500 flex-shrink-0" />
+                        <span>{agroError}</span>
+                      </div>
+                    )}
+
+                    {/* Full Name */}
+                    <div>
+                      <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={agroFullName}
+                        onChange={(e) => setAgroFullName(e.target.value)}
+                        placeholder="e.g. Dr. Ramesh Kumar"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                      />
+                    </div>
+
+                    {/* Email ID */}
+                    <div>
+                      <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
+                        Email ID *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={agroEmail}
+                        onChange={(e) => setAgroEmail(e.target.value)}
+                        placeholder="agronomist@university.edu"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                      />
+                    </div>
+
+                    {/* Qualification & Experience in 2 columns */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
+                          Qualification *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={agroQualification}
+                          onChange={(e) => setAgroQualification(e.target.value)}
+                          placeholder="e.g. M.Sc. Agronomy / B.Sc. Agri"
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
+                          Experience *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={agroExperience}
+                          onChange={(e) => setAgroExperience(e.target.value)}
+                          placeholder="e.g. 5+ years field pathology"
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Mobile No. with Country Code */}
+                    <div>
+                      <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
+                        Mobile No. with Country Code *
+                      </label>
+                      <div className="flex gap-2">
+                        <select
+                          value={agroCountryCode}
+                          onChange={(e) => setAgroCountryCode(e.target.value)}
+                          className="w-24 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-2.5 py-2 font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                        >
+                          <option value="+91">+91 (IN)</option>
+                          <option value="+1">+1 (US)</option>
+                          <option value="+44">+44 (UK)</option>
+                          <option value="+254">+254 (KE)</option>
+                          <option value="+61">+61 (AU)</option>
+                          <option value="+81">+81 (JP)</option>
+                          <option value="+49">+49 (DE)</option>
+                        </select>
+                        <input
+                          type="tel"
+                          required
+                          value={agroMobile}
+                          onChange={(e) => setAgroMobile(e.target.value)}
+                          placeholder="9876543210"
+                          className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Date of Birth & Resume/CV Upload */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
+                          Date of Birth (DOB) *
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={agroDob}
+                          onChange={(e) => setAgroDob(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
+                          Resume / CV (PDF/DOC)
+                        </label>
+                        <label className="flex items-center gap-2 w-full px-3 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer hover:border-emerald-600 transition">
+                          <UploadCloud className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                          <span className="truncate text-[11px]">
+                            {agroResume ? agroResume.name : 'Upload PDF/Doc'}
+                          </span>
+                          <input
+                            type="file"
+                            accept=".pdf,.doc,.docx"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) setAgroResume(f);
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Submit Option */}
+                    <button
+                      type="submit"
+                      disabled={agroLoading}
+                      className="w-full py-3 rounded-xl font-bold text-xs text-white bg-emerald-800 hover:bg-emerald-900 shadow-md transition disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer mt-4"
+                    >
+                      {agroLoading ? (
+                        <span>Submitting Application...</span>
+                      ) : (
+                        <>
+                          <span>Submit Agronomist Registration</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </>
+                      )}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+
 
             {/* Note under the card */}
             <p className="mt-5 text-[11px] text-slate-400 text-center leading-relaxed">

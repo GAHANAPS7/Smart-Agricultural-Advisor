@@ -30,6 +30,8 @@ import { AdminCommunications } from '@/pages/AdminCommunications';
 import { AdminFeedback } from '@/pages/AdminFeedback';
 import { AdminNotificationLogs } from '@/pages/AdminNotificationLogs';
 import { AdminAnalytics } from '@/pages/AdminAnalytics';
+import { HelpPage } from '@/pages/HelpPage';
+import { AdminFaqPage } from '@/pages/AdminFaqPage';
 
 const OutbreakMap = React.lazy(() => import('@/pages/OutbreakMap'));
 
@@ -154,11 +156,12 @@ export const App: React.FC = () => {
           }
         >
           <Route path="dashboard" element={<Dashboard />} />
-          <Route path="alerts" element={<AlertsPage />} />
+          <Route path="alerts" element={<NotificationsPage />} />
           <Route path="cases" element={<CaseHistory />} />
           <Route path="cases/:id" element={<CaseDetail />} />
           <Route path="settings" element={<Settings />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="help" element={<HelpPage />} />
 
           {/* Farmer exclusive routes */}
           <Route
@@ -310,6 +313,14 @@ export const App: React.FC = () => {
                 <React.Suspense fallback={<div className="p-8 text-center text-slate-500">Loading outbreak map...</div>}>
                   <OutbreakMap />
                 </React.Suspense>
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="admin/faq"
+            element={
+              <RoleGuard allowedRoles={['admin']}>
+                <AdminFaqPage />
               </RoleGuard>
             }
           />

@@ -239,7 +239,42 @@ export const adminApi = {
       method: 'DELETE',
     });
   },
+
+  getAgronomistApplications: async (status?: string): Promise<AgronomistApplication[]> => {
+    return apiClient<AgronomistApplication[]>(`/admin/agronomist-applications${status ? `?status=${status}` : ''}`);
+  },
+
+  actOnAgronomistApplication: async (id: number, action: 'accept' | 'hold' | 'reject', notes?: string): Promise<AgronomistApplication> => {
+    return apiClient<AgronomistApplication>(`/admin/agronomist-applications/${id}/action`, {
+      method: 'POST',
+      body: JSON.stringify({ action, notes }),
+    });
+  },
+
+  getResumeUrl: (id: number): string => {
+    const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/v1';
+    return `${BASE_URL}/admin/agronomist-applications/${id}/resume`;
+  },
 };
+
+export interface AgronomistApplication {
+  id: number;
+  full_name: string;
+  email: string;
+  qualification: string;
+  experience: string;
+  country_code: string;
+  mobile_no: string;
+  resume_path?: string | null;
+  resume_filename?: string | null;
+  dob?: string | null;
+  status: 'pending' | 'approved' | 'hold' | 'rejected';
+  reviewed_by?: number | null;
+  reviewed_at?: string | null;
+  review_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
 
 export interface DemoStatusResponse {
   enabled: boolean;

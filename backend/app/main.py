@@ -23,6 +23,8 @@ from app.api.routes import (
     guardrails,
     alerts,
     outbreaks,
+    faq,
+    admin_faq,
 )
 from app.scripts.seed import seed_database
 
@@ -57,6 +59,16 @@ async def lifespan(app: FastAPI):
         logger.warning(f"Database auto-seeding skipped or already initialized: {e}")
     finally:
         db.close()
+
+    # Auto-seed FAQs if missing
+    faq_db = SessionLocal()
+    try:
+        from scripts.seed_faq import seed_faq_entries
+        seed_faq_entries(faq_db, force=False)
+    except Exception as e:
+        logger.warning(f"FAQ auto-seeding note: {e}")
+    finally:
+        faq_db.close()
 
     # Re-scan DB for cases whose feedback reminder is due so restarts never lose them
     startup_db = SessionLocal()
@@ -123,13 +135,29 @@ async def lifespan(app: FastAPI):
             finally:
                 job_db.close()
 
+        def purge_old_faq_queries_job():
+            job_db = SessionLocal()
+            try:
+                import datetime
+                from app.models.models import FAQQuery
+                cutoff = datetime.datetime.utcnow() - datetime.timedelta(days=180)
+                deleted = job_db.query(FAQQuery).filter(FAQQuery.created_at < cutoff).delete(synchronize_session=False)
+                job_db.commit()
+                if deleted:
+                    logger.info(f"Purged {deleted} FAQ queries older than 180 days.")
+            except Exception as e:
+                logger.error(f"Error executing purge_old_faq_queries_job: {e}")
+            finally:
+                job_db.close()
+
         scheduler = BackgroundScheduler()
         scheduler.add_job(timeout_job, "interval", minutes=5)
         scheduler.add_job(reminder_job, "interval", minutes=5)
         scheduler.add_job(weather_alerts_job, "interval", hours=getattr(settings, "WEATHER_CHECK_HOURS", 6))
         scheduler.add_job(outbreak_detection_job, "interval", hours=1)
+        scheduler.add_job(purge_old_faq_queries_job, "interval", hours=24)
         scheduler.start()
-        logger.info("Started APScheduler jobs (timeouts, feedback reminders, weather alerts & outbreaks).")
+        logger.info("Started APScheduler jobs (timeouts, feedback reminders, weather alerts, outbreaks & faq purge).")
     except Exception as e:
         logger.warning(f"Failed to start APScheduler: {e}")
 
@@ -209,6 +237,10 @@ app.include_router(alerts.router, prefix=api_prefix)
 app.include_router(alerts.router)
 app.include_router(outbreaks.router, prefix=api_prefix)
 app.include_router(outbreaks.router)
+app.include_router(faq.router, prefix=api_prefix)
+app.include_router(faq.router)
+app.include_router(admin_faq.router, prefix=api_prefix)
+app.include_router(admin_faq.router)
 
 
 

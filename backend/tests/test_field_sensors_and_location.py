@@ -711,3 +711,27 @@ def test_data_completeness_weights():
 def test_coarsen_function():
     coarse = coarsen(12.5244, 76.8958, decimals=1)
     assert coarse == (12.5, 76.9)
+
+
+# ============================================================================
+# 15. SENSOR REPORT PREVIEW / PARSE ENDPOINT (FOR NEW CASE WIZARD)
+# ============================================================================
+def test_sensor_report_parse_preview_endpoint(test_setup, api_client):
+    s = test_setup
+    headers = {"Authorization": f"Bearer {s['farmer'].firebase_uid}"}
+
+    # Generate a realistic PDF
+    pdf_bytes = generate_sensor_pdf(scenario="n_deficiency", hours=24)
+
+    files = {"file": ("simulated_sensor_report.pdf", io.BytesIO(pdf_bytes), "application/pdf")}
+    res = api_client.post("/v1/sensor-report/parse?crop=tomato", files=files, headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+
+    assert "summary" in data
+    assert "interpretation" in data
+    assert "parse_report" in data
+    assert data["parse_report"]["rows_ok"] > 0
+    assert data["summary"]["latest"]["soil_moisture_pct"] is not None
+    assert data["summary"]["latest"]["n_mgkg"] is not None
+

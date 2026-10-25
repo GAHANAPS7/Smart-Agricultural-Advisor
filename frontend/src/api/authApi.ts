@@ -49,4 +49,24 @@ export const authApi = {
       body: JSON.stringify({ language }),
     });
   },
+
+  updateProfile: async (payload: {
+    full_name?: string;
+    email?: string;
+    phone?: string;
+    language?: string;
+    channel_prefs?: { email?: boolean; whatsapp?: boolean; sms?: boolean };
+  }): Promise<UserMeResponse> => {
+    return apiClient<UserMeResponse>('/me/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  applyAgronomist: async (formData: FormData): Promise<any> => {
+    return apiClient<any>('/auth/agronomist-apply', {
+      method: 'POST',
+      body: formData,
+    });
+  },
 };

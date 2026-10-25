@@ -68,6 +68,17 @@ class GeminiClient:
         self.rate_limiter = RateLimiter(max_rpm=settings.GEMINI_MAX_RPM)
         self._client = None
 
+        if self.ai_mode == "gemini" and self.api_key:
+            try:
+                from google import genai
+                self._client = genai.Client(api_key=self.api_key)
+                logger.info(f"Initialized Gemini Client with model {self.model_name}")
+            except Exception as e:
+                logger.warning(f"Failed to initialize google-genai Client: {e}. Falling back to mock mode.")
+                self.ai_mode = "mock"
+        else:
+            self.ai_mode = "mock"
+
     @property
     def model_name(self) -> str:
         try:
@@ -86,19 +97,6 @@ class GeminiClient:
     @model_name.setter
     def model_name(self, value: str):
         self._model_name = value
-
-
-        if self.ai_mode == "gemini" and self.api_key:
-            try:
-                from google import genai
-                self._client = genai.Client(api_key=self.api_key)
-                logger.info(f"Initialized Gemini Client with model {self.model_name}")
-
-            except Exception as e:
-                logger.warning(f"Failed to initialize google-genai Client: {e}. Falling back to mock mode.")
-                self.ai_mode = "mock"
-        else:
-            self.ai_mode = "mock"
 
     def _execute_with_retry(self, fn, *args, **kwargs) -> Any:
         """

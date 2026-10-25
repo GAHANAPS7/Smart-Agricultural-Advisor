@@ -224,7 +224,7 @@ def run_evaluation_suite(
     """
     global _current_active_run_id
 
-    db = SessionLocal()
+    db = SessionLocal(expire_on_commit=False)
     try:
         # Check active run concurrency
         if not _eval_lock.acquire(blocking=False):
@@ -576,6 +576,7 @@ def run_evaluation_suite(
 
         db.commit()
         db.refresh(eval_run)
+        db.expunge(eval_run)
 
         # Print results table
         print(f"\n========================================================================================")

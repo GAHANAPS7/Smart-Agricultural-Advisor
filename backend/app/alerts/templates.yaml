@@ -131,3 +131,17 @@ rules:
       title: "ಸೆನ್ಸರ್: ಶಾಖದ ಒತ್ತಡ"
       message: "{date} ರಂದು ಹೊಲದ ಸೆನ್ಸರ್‌ನಲ್ಲಿ {temp}°C ತಾಪಮಾನ ದಾಖಲಾಗಿದೆ."
       action: "ಬೆಳೆ ತಂಪಾಗಿಸಲು ಲಘು ನೀರಾವರಿ ಮಾಡಿ."
+
+  rain_forecast_48h:
+    en:
+      title: "Rain Forecast Alert (Next 48h)"
+      message: "Rain is forecast within the next 48 hours ({mm} mm, probability {probability}% on {date})."
+      action: "Protect harvested crops, postpone fertilizer spraying, and verify field drainage."
+    hi:
+      title: "बारिश का पूर्वानुमान (अगले 48 घंटे)"
+      message: "अगले 48 घंटों में बारिश होने का अनुमान है ({date} को {mm} मिमी, संभावना {probability}%)।"
+      action: "फसल सुरक्षा करें, रासायनिक छिड़काव टालें और जल निकासी सुनिश्चित करें।"
+    kn:
+      title: "ಮಳೆಯ ಮುನ್ಸೂಚನೆ (ಮುಂದಿನ 48 ಗಂಟೆಗಳು)"
+      message: "ಮುಂದಿನ 48 ಗಂಟೆಗಳಲ್ಲಿ ಮಳೆಯಾಗುವ ಮುನ್ಸೂಚನೆ ಇದೆ ({date} ರಂದು {mm} ಮಿ.ಮೀ, ಸಂಭವನೀಯತೆ {probability}%)."
+      action: "ಕಟಾವು ಮಾಡಿದ ಬೆಳೆಯನ್ನು ರಕ್ಷಿಸಿ, ಸಿಂಪರಣೆಯನ್ನು ಮುಂದೂಡಿ ಮತ್ತು ಕಾಲುವೆ ಪರಿಶೀಲಿಸಿ."

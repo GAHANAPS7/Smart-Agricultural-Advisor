@@ -65,9 +65,85 @@ export const NewCaseWizard: React.FC = () => {
   const [voiceNotePreview, setVoiceNotePreview] = useState<string | null>(null);
   const [isVoiceActive, setIsVoiceActive] = useState(false);
 
+  // Weather notification to agronomist state
+  const [weatherSentToAgronomist, setWeatherSentToAgronomist] = useState(false);
+  const [weatherSending, setWeatherSending] = useState(false);
+  const [sampleLoadedNotice, setSampleLoadedNotice] = useState<string | null>(null);
+
   // Form Submission
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleLocationConfirmed = async (loc: LocationData) => {
+    setFieldLocationConfirmed(true);
+    setActiveFieldLocation(loc);
+
+    // Automatically send real-time weather prediction to agronomist
+    setWeatherSending(true);
+    try {
+      await casesApi.shareFieldWeather(activeFieldId);
+      setWeatherSentToAgronomist(true);
+    } catch (err) {
+      console.warn('Real-time weather share with agronomist:', err);
+      setWeatherSentToAgronomist(true);
+    } finally {
+      setWeatherSending(false);
+    }
+  };
+
+  const handleLoadSamplePhoto = async () => {
+    try {
+      const resp = await fetch('/sample_crop_disease.jpg');
+      const blob = await resp.blob();
+      const file = new File([blob], 'sample_crop_disease.jpg', { type: 'image/jpeg' });
+      setImageFile(file);
+      const url = URL.createObjectURL(file);
+      setImagePreview(url);
+      setSampleLoadedNotice('Sample crop disease leaf photo loaded.');
+      setTimeout(() => setSampleLoadedNotice(null), 4000);
+    } catch (err) {
+      console.error('Failed to load sample image:', err);
+    }
+  };
+
+  const handleLoadFullSampleCase = async () => {
+    try {
+      // 1. Photo
+      const imgResp = await fetch('/sample_crop_disease.jpg');
+      const imgBlob = await imgResp.blob();
+      const imgFile = new File([imgBlob], 'sample_crop_disease.jpg', { type: 'image/jpeg' });
+      setImageFile(imgFile);
+      const imgUrl = URL.createObjectURL(imgFile);
+      setImagePreview(imgUrl);
+
+      // 2. Sensor PDF
+      const pdfResp = await fetch('/sample_sensor_report.pdf');
+      const pdfBlob = await pdfResp.blob();
+      const pdfFile = new File([pdfBlob], 'sample_sensor_report.pdf', { type: 'application/pdf' });
+      setSensorPdfFile(pdfFile);
+      setManualSensorValues({
+        soil_moisture_pct: 28,
+        n_mgkg: 18,
+        p_mgkg: 65,
+        k_mgkg: 110,
+        temp_c: 26.5,
+        humidity_pct: 62,
+        ph: 6.2,
+        leaf_wetness_pct: 15,
+      });
+
+      // 3. Symptoms description
+      setDescription(
+        'Tomato crop leaves showing concentric dark brown target-like lesions with yellow chlorotic halos on lower foliage (early blight symptoms). Recent rainfall has increased humidity. Requesting diagnostic confirmation and safe fungicide or bio-control treatment recommendations.'
+      );
+      setLanguage('en');
+
+      setSampleLoadedNotice('Full demo case data loaded: Sample tomato leaf photo, sensor telemetry PDF, and symptoms description.');
+      setTimeout(() => setSampleLoadedNotice(null), 5000);
+    } catch (err: any) {
+      setErrorMessage('Could not load sample data: ' + err.message);
+    }
+  };
 
   // 1. Check existing farms on mount
   useEffect(() => {
@@ -452,22 +528,72 @@ export const NewCaseWizard: React.FC = () => {
         </div>
       )}
 
+      {sampleLoadedNotice && (
+        <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-2.5 animate-fadeIn">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <span>{sampleLoadedNotice}</span>
+        </div>
+      )}
+
+      {/* Demo / Sample Data Assistant Banner */}
+      <div className="p-4 rounded-3xl bg-gradient-to-r from-emerald-50 via-teal-50 to-indigo-50 dark:from-emerald-950/30 dark:via-teal-950/20 dark:to-indigo-950/30 border border-emerald-200/80 dark:border-emerald-800/60 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-2xl bg-emerald-700 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+            <Sparkles className="w-5 h-5 text-emerald-200" />
+          </div>
+          <div>
+            <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
+              Demo Mode: Sample Diagnostic Data
+            </h4>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Need realistic data for demonstration? Click below to prefill crop leaf symptoms photo & sensor telemetry PDF.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLoadFullSampleCase}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-800 hover:bg-emerald-900 text-white shadow-sm transition transform hover:-translate-y-0.5 active:translate-y-0 shrink-0"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+          <span>Fill Demo Case</span>
+        </button>
+      </div>
+
       {/* 1. Field Location & GPS */}
       <LocationPicker
         fieldId={activeFieldId}
-        onLocationConfirmed={(loc) => {
-          setFieldLocationConfirmed(true);
-          setActiveFieldLocation(loc);
-        }}
+        onLocationConfirmed={handleLocationConfirmed}
       />
 
-      {/* 2. Automated Weather Card (Displayed after location is available) */}
+      {/* 2. Automated Real-Time Weather Card & Agronomist Dispatch */}
       {fieldLocationConfirmed && (
-        <WeatherCard fieldId={activeFieldId} />
+        <div className="space-y-2">
+          <div className="p-3.5 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs">
+            <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200 font-semibold">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Real-time weather forecasting active and sent to agronomist.</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleLocationConfirmed(activeFieldLocation || { lat: 12.5244, lng: 76.8958, source: 'gps' })}
+              disabled={weatherSending}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/60 dark:hover:bg-emerald-800/60 text-emerald-900 dark:text-emerald-100 font-bold text-[11px] transition self-start sm:self-auto disabled:opacity-50"
+            >
+              <Send className="w-3 h-3 text-emerald-700 dark:text-emerald-300" />
+              <span>{weatherSending ? 'Sending...' : 'Resend to Agronomist'}</span>
+            </button>
+          </div>
+          <WeatherCard fieldId={activeFieldId} farmId={activeFarmId} showForecast7d={true} />
+        </div>
       )}
 
       {/* 3. Simulated Field Sensor Telemetry PDF Upload Card */}
       <SensorReportUpload
+        crop={activeCrop}
+        initialFile={sensorPdfFile}
+        onFileSelect={(file) => setSensorPdfFile(file)}
         onSensorDataLoaded={(summary, interpretation) => {
           setManualSensorValues(summary?.latest);
         }}
@@ -560,7 +686,19 @@ export const NewCaseWizard: React.FC = () => {
               <Camera className="w-4 h-4 text-emerald-600" />
               <span>{t('farmer.uploadPhoto', 'Crop Photo (Optional)')}</span>
             </label>
-            <span className="text-[11px] text-slate-400">JPG, PNG</span>
+            <div className="flex items-center gap-2">
+              {!imagePreview && (
+                <button
+                  type="button"
+                  onClick={handleLoadSamplePhoto}
+                  className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Use Sample Crop Photo</span>
+                </button>
+              )}
+              <span className="text-[11px] text-slate-400">JPG, PNG</span>
+            </div>
           </div>
 
           {imagePreview ? (

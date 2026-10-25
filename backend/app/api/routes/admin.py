@@ -1,10 +1,13 @@
 import csv
 import io
+import os
+import re
+import time
 import datetime
 import logging
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Body
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
@@ -19,6 +22,7 @@ from app.models.models import (
     OutcomeFeedback,
     Review,
     Notification,
+    AgronomistApplication,
 )
 from app.schemas.schemas import (
     AdminUserRead,
@@ -39,6 +43,8 @@ from app.schemas.schemas import (
     AdminDemoLoadRequest,
     AdminDemoLoadResponse,
     AdminDemoResetResponse,
+    AgronomistApplicationRead,
+    AgronomistApplicationAction,
 )
 from app.services.demo_loader import get_demo_status, load_demo_data, reset_demo_data
 from app.services.analytics import (
@@ -50,8 +56,7 @@ from app.api.deps import require_role, get_current_user
 from app.api.routes.auth import validate_username, validate_password
 from app.auth.firebase_client import get_firebase, FirebaseClient
 from app.services.assignment import get_agronomist_open_count
-from app.services.ai.gemini_client import get_gemini_client
-from app.services.notifications import notify
+from app.services.notifications import notify, notify_agronomist_application_status
 
 logger = logging.getLogger("agriadvisor.admin")
 
@@ -973,6 +978,149 @@ def reset_demo(db: Session = Depends(get_db)):
         "message": "Demo data successfully removed.",
         "deleted": deleted,
     }
+
+
+# ---------------------------------------------------------------------------
+# Agronomist Application Review Endpoints
+# ---------------------------------------------------------------------------
+@router.get("/agronomist-applications", response_model=List[AgronomistApplicationRead])
+def list_agronomist_applications(
+    status_filter: Optional[str] = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+):
+    """
+    Returns list of agronomist registration applications submitted from the login page.
+    Filterable by status: pending, approved, hold, rejected.
+    """
+    query = db.query(AgronomistApplication)
+    if status_filter and status_filter.lower() != "all":
+        query = query.filter(AgronomistApplication.status == status_filter.lower().strip())
+    return query.order_by(AgronomistApplication.created_at.desc()).all()
+
+
+@router.post("/agronomist-applications/{id}/action", response_model=AgronomistApplicationRead)
+def act_on_agronomist_application(
+    id: int,
+    payload: AgronomistApplicationAction,
+    db: Session = Depends(get_db),
+    fb: FirebaseClient = Depends(get_firebase),
+    current_admin: User = Depends(get_current_user),
+):
+    """
+    Admin acts on an agronomist application:
+    - 'accept': Adds applicant as an official Agronomist in the system.
+    - 'hold': Places application on temporary hold.
+    - 'reject': Marks application as rejected.
+    """
+    app_record = db.query(AgronomistApplication).filter(AgronomistApplication.id == id).first()
+    if not app_record:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    action = payload.action.lower().strip()
+    if action not in ("accept", "hold", "reject", "approve"):
+        raise HTTPException(status_code=400, detail="Invalid action. Must be 'accept', 'hold', or 'reject'.")
+
+    now_utc = datetime.datetime.utcnow()
+    app_record.reviewed_by = current_admin.id
+    app_record.reviewed_at = now_utc
+    if payload.notes:
+        app_record.review_notes = payload.notes
+
+    if action in ("accept", "approve"):
+        # Check if user already exists with this email or generated username
+        existing_user = db.query(User).filter(func.lower(User.email) == app_record.email.lower()).first()
+        if existing_user:
+            # Upgrade existing user to agronomist role if not already
+            existing_user.role = "agronomist"
+            existing_user.active = True
+            existing_user.available = True
+        else:
+            # Generate clean username from name or email
+            base_name = re.sub(r"[^a-zA-Z0-9_.]", "", app_record.full_name.lower().replace(" ", "_"))
+            if len(base_name) < 3:
+                base_name = f"agro_{app_record.id}"
+            username_candidate = base_name[:18]
+            suffix = 1
+            while db.query(User).filter(User.username == username_candidate).first():
+                username_candidate = f"{base_name[:15]}_{suffix}"
+                suffix += 1
+
+            login_email = f"{username_candidate}@{settings.AUTH_EMAIL_DOMAIN}".lower()
+            uid = f"usr-agro-{app_record.id}-{int(time.time())}"
+
+            # Try creating Firebase identity
+            try:
+                fb_uid = fb.create_user(
+                    email=login_email,
+                    password="Password@123",
+                    display_name=app_record.full_name,
+                )
+                if fb_uid:
+                    uid = fb_uid
+                fb.set_role_claim(uid, "agronomist")
+            except Exception as fb_err:
+                logger.warning(f"Firebase creation fallback for agronomist applicant {app_record.id}: {fb_err}")
+
+            full_phone = f"{app_record.country_code}{app_record.mobile_no}"
+            new_agronomist = User(
+                username=username_candidate,
+                firebase_uid=uid,
+                full_name=app_record.full_name,
+                role="agronomist",
+                email=app_record.email,
+                phone=full_phone,
+                language="en",
+                active=True,
+                available=True,
+                max_open_cases=settings.DEFAULT_MAX_OPEN_CASES,
+                created_by=current_admin.id,
+            )
+            db.add(new_agronomist)
+
+        app_record.status = "approved"
+        logger.info(f"Agronomist application {app_record.id} approved by admin {current_admin.id}")
+
+    elif action == "hold":
+        app_record.status = "hold"
+        logger.info(f"Agronomist application {app_record.id} put on hold by admin {current_admin.id}")
+
+    elif action == "reject":
+        app_record.status = "rejected"
+        logger.info(f"Agronomist application {app_record.id} rejected by admin {current_admin.id}")
+
+    db.commit()
+    db.refresh(app_record)
+
+    # Notify applicant of status (Accept/Hold/Reject) via Email and SMS
+    try:
+        notify_agronomist_application_status(
+            application=app_record,
+            action=action,
+            notes=payload.notes,
+            db=db,
+        )
+    except Exception as notify_err:
+        logger.warning(f"Failed to dispatch agronomist application notification: {notify_err}")
+
+    return app_record
+
+
+@router.get("/agronomist-applications/{id}/resume")
+def download_agronomist_resume(
+    id: int,
+    db: Session = Depends(get_db),
+):
+    """Downloads or streams the uploaded resume/CV for an agronomist application."""
+    app_record = db.query(AgronomistApplication).filter(AgronomistApplication.id == id).first()
+    if not app_record or not app_record.resume_path or not os.path.exists(app_record.resume_path):
+        raise HTTPException(status_code=404, detail="Resume file not found.")
+
+    filename = app_record.resume_filename or f"resume_{id}.pdf"
+    return FileResponse(
+        path=app_record.resume_path,
+        filename=filename,
+        media_type="application/octet-stream",
+    )
 
 
 

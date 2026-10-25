@@ -196,57 +196,59 @@ export const TopBar: React.FC<TopBarProps> = ({ onMobileMenuToggle }) => {
           <Menu className="w-5 h-5" />
         </button>
 
-        {/* Farm Switcher Dropdown */}
-        <div className="relative" ref={farmRef}>
-          <button
-            type="button"
-            onClick={() => setFarmDropdownOpen(!farmDropdownOpen)}
-            className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 transition"
-          >
-            <span className="w-4 h-4 rounded-sm bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px]">
-              {currentFarm.name.charAt(0)}
-            </span>
-            <span>{currentFarm.name}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </button>
+        {/* Farm Switcher Dropdown (Farmer only) */}
+        {user?.role !== 'admin' && user?.role !== 'agronomist' && (
+          <div className="relative" ref={farmRef}>
+            <button
+              type="button"
+              onClick={() => setFarmDropdownOpen(!farmDropdownOpen)}
+              className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-200 transition"
+            >
+              <span className="w-4 h-4 rounded-sm bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px]">
+                {currentFarm.name.charAt(0)}
+              </span>
+              <span>{currentFarm.name}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            </button>
 
-          {farmDropdownOpen && (
-            <div className="absolute left-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 z-50 text-xs">
-              <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                Select Active Farm
+            {farmDropdownOpen && (
+              <div className="absolute left-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-1 z-50 text-xs">
+                <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  Select Active Farm
+                </div>
+                {mockFarms.map((farm) => (
+                  <button
+                    key={farm.id}
+                    onClick={() => {
+                      setCurrentFarm(farm);
+                      setFarmDropdownOpen(false);
+                    }}
+                    className={`w-full px-3 py-2 text-left flex items-center justify-between hover:bg-emerald-50 dark:hover:bg-emerald-950/40 ${
+                      currentFarm.id === farm.id
+                        ? 'font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50/50'
+                        : 'text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div>
+                      <div>{farm.name}</div>
+                      <div className="text-[10px] text-slate-400">{farm.location}</div>
+                    </div>
+                    {currentFarm.id === farm.id && <Check className="w-4 h-4 text-emerald-600" />}
+                  </button>
+                ))}
+                <div className="border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
+                  <Link
+                    to="/settings"
+                    onClick={() => setFarmDropdownOpen(false)}
+                    className="w-full px-3 py-1.5 text-left text-emerald-700 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium flex items-center gap-1.5"
+                  >
+                    <span>+ Manage Farms</span>
+                  </Link>
+                </div>
               </div>
-              {mockFarms.map((farm) => (
-                <button
-                  key={farm.id}
-                  onClick={() => {
-                    setCurrentFarm(farm);
-                    setFarmDropdownOpen(false);
-                  }}
-                  className={`w-full px-3 py-2 text-left flex items-center justify-between hover:bg-emerald-50 dark:hover:bg-emerald-950/40 ${
-                    currentFarm.id === farm.id
-                      ? 'font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50/50'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  <div>
-                    <div>{farm.name}</div>
-                    <div className="text-[10px] text-slate-400">{farm.location}</div>
-                  </div>
-                  {currentFarm.id === farm.id && <Check className="w-4 h-4 text-emerald-600" />}
-                </button>
-              ))}
-              <div className="border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
-                <Link
-                  to="/settings"
-                  onClick={() => setFarmDropdownOpen(false)}
-                  className="w-full px-3 py-1.5 text-left text-emerald-700 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium flex items-center gap-1.5"
-                >
-                  <span>+ Manage Farms</span>
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Model Dropdown */}
         <div className="relative" ref={modelRef}>

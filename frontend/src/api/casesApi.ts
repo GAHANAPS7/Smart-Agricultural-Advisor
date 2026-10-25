@@ -477,11 +477,28 @@ export const casesApi = {
     return apiClient<any>(`/fields/${cleanId}/weather`);
   },
 
-  // Sensor Report Upload, Summary and Details
+  async shareFieldWeather(fieldId: string | number): Promise<any> {
+    const digits = String(fieldId).replace(/\D/g, '');
+    const cleanId = digits ? parseInt(digits, 10) : 1;
+    return apiClient<any>(`/fields/${cleanId}/share-weather`, {
+      method: 'POST',
+    });
+  },
+
   async uploadSensorReport(caseId: string | number, file: File): Promise<any> {
     const formData = new FormData();
     formData.append('file', file);
     return apiClient<any>(`/cases/${caseId}/sensor-report`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  async parseSensorReport(file: File, crop?: string): Promise<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const query = crop ? `?crop=${encodeURIComponent(crop)}` : '';
+    return apiClient<any>(`/sensor-report/parse${query}`, {
       method: 'POST',
       body: formData,
     });

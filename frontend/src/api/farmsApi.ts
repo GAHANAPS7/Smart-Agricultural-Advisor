@@ -10,6 +10,8 @@ function mapFarmFromBackend(raw: any): Farm {
     totalAcreage: raw.total_acreage ?? raw.totalAcreage ?? 0,
     primaryCrops: raw.primary_crops || raw.primaryCrops || ['Corn'],
     irrigationSystem: raw.irrigation_system || raw.irrigationSystem || 'Center pivot',
+    latitude: raw.latitude,
+    longitude: raw.longitude,
     fields: (raw.fields || []).map((f: any) => ({
       id: String(f.id),
       name: f.name,
@@ -71,9 +73,10 @@ export const farmsApi = {
     });
   },
 
-  async updateFarm(id: string, updates: Partial<Farm>): Promise<Farm> {
+  async updateFarm(id: string | number, updates: Partial<Farm>): Promise<Farm> {
+    const stringId = String(id);
     if (USE_MOCKS) {
-      const idx = mockFarms.findIndex(f => f.id === id);
+      const idx = mockFarms.findIndex(f => f.id === stringId);
       if (idx !== -1) {
         mockFarms[idx] = { ...mockFarms[idx], ...updates };
         return mockFarms[idx];
@@ -87,8 +90,10 @@ export const farmsApi = {
     if (updates.totalAcreage !== undefined) body.total_acreage = updates.totalAcreage;
     if (updates.primaryCrops !== undefined) body.primary_crops = updates.primaryCrops;
     if (updates.irrigationSystem !== undefined) body.irrigation_system = updates.irrigationSystem;
+    if (updates.latitude !== undefined) body.latitude = updates.latitude;
+    if (updates.longitude !== undefined) body.longitude = updates.longitude;
 
-    const raw = await apiClient<any>(`/farms/${id}`, {
+    const raw = await apiClient<any>(`/farms/${stringId}`, {
       method: 'PUT',
       body: JSON.stringify(body),
     });

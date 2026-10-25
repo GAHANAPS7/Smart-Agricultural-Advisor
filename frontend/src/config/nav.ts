@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   BarChart3,
   MapPin,
+  HelpCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { type UserRole } from '@/store/useAppStore';
@@ -56,6 +57,13 @@ export const ALL_NAV_ITEMS: NavItemConfig[] = [
     labelKey: 'nav.myCases',
     defaultLabel: 'My Cases',
     icon: History,
+    roles: ['farmer'],
+  },
+  {
+    to: '/help',
+    labelKey: 'nav.help',
+    defaultLabel: 'Help',
+    icon: HelpCircle,
     roles: ['farmer'],
   },
 
@@ -155,19 +163,19 @@ export const ALL_NAV_ITEMS: NavItemConfig[] = [
     icon: ShieldAlert,
     roles: ['admin'],
   },
+  {
+    to: '/admin/faq',
+    labelKey: 'nav.faqManager',
+    defaultLabel: 'FAQ Manager',
+    icon: HelpCircle,
+    roles: ['admin'],
+  },
 
   // Common items at bottom
   {
-    to: '/alerts',
-    labelKey: 'nav.alerts',
-    defaultLabel: 'Alerts',
-    icon: AlertTriangle,
-    roles: ['farmer', 'agronomist', 'admin'],
-  },
-  {
     to: '/notifications',
-    labelKey: 'nav.notifications',
-    defaultLabel: 'Notifications',
+    labelKey: 'nav.notificationsAndAlerts',
+    defaultLabel: 'Notifications & Alerts',
     icon: Bell,
     roles: ['farmer', 'agronomist', 'admin'],
   },
@@ -211,6 +219,8 @@ export const ROUTE_ACCESS_RULES: RouteGuardRule[] = [
   { path: '/rag-explorer', allowedRoles: ['admin'] },
   { path: '/admin/outbreaks', allowedRoles: ['admin', 'agronomist'] },
   { path: '/outbreaks', allowedRoles: ['admin', 'agronomist'] },
+  { path: '/help', allowedRoles: ['farmer', 'agronomist', 'admin'] },
+  { path: '/admin/faq', allowedRoles: ['admin'] },
 ];
 
 export function isPathAllowedForRole(pathname: string, role: UserRole): boolean {

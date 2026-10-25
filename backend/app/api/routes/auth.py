@@ -1,15 +1,18 @@
+import os
 import re
 import time
+import shutil
 import logging
 from collections import defaultdict
 from threading import Lock
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Request, Form, File, UploadFile, status
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
 from app.core.database import get_db
 from app.core.config import settings
-from app.models.models import User
+from app.models.models import User, AgronomistApplication, Farm
 from app.schemas.schemas import (
     UserRegister,
     UserRegisterResponse,
@@ -17,6 +20,8 @@ from app.schemas.schemas import (
     AvailabilityUpdate,
     LanguageUpdate,
     NotificationPrefsUpdate,
+    UserProfileUpdate,
+    AgronomistApplicationRead,
 )
 from app.api.deps import get_current_user
 from app.auth.firebase_client import get_firebase, FirebaseClient
@@ -219,9 +224,138 @@ def update_notification_prefs(
         current_user.email = payload.email.strip() or None
     if payload.phone is not None:
         current_user.phone = payload.phone.strip() or None
+    if payload.full_name is not None and payload.full_name.strip():
+        current_user.full_name = payload.full_name.strip()
 
     db.commit()
     db.refresh(current_user)
     return current_user
+
+
+@router.patch("/me/profile", response_model=UserMe)
+@router.put("/me/profile", response_model=UserMe)
+@me_router.patch("/me/profile", response_model=UserMe)
+@me_router.put("/me/profile", response_model=UserMe)
+def update_profile(
+    payload: UserProfileUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Updates the authenticated user's profile (name, phone, email, language, channel preferences).
+    Synchronizes farm operator_name if the user is a farmer.
+    """
+    if payload.full_name is not None:
+        new_name = payload.full_name.strip()
+        old_name = current_user.full_name
+        current_user.full_name = new_name or None
+        if new_name:
+            # Sync farm operator name if matching
+            farms = db.query(Farm).filter(
+                (Farm.operator_name == old_name) | (Farm.operator_name == current_user.username)
+            ).all()
+            for f in farms:
+                f.operator_name = new_name
+
+    if payload.email is not None:
+        current_user.email = payload.email.strip() or None
+
+    if payload.phone is not None:
+        current_user.phone = payload.phone.strip() or None
+
+    if payload.language is not None:
+        lang = payload.language.lower().strip()
+        if lang in ("en", "hi", "kn"):
+            current_user.language = lang
+
+    if payload.channel_prefs is not None:
+        current_prefs = dict(current_user.channel_prefs or {"email": True, "whatsapp": False, "sms": False})
+        current_prefs.update(payload.channel_prefs)
+        current_user.channel_prefs = current_prefs
+
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.post(
+    "/agronomist-apply",
+    status_code=status.HTTP_201_CREATED,
+    response_model=AgronomistApplicationRead,
+)
+async def submit_agronomist_application(
+    full_name: str = Form(...),
+    email: str = Form(...),
+    qualification: str = Form(...),
+    experience: str = Form(...),
+    country_code: str = Form("+91"),
+    mobile_no: str = Form(...),
+    dob: Optional[str] = Form(None),
+    resume: Optional[UploadFile] = File(None),
+    db: Session = Depends(get_db),
+):
+    """
+    Public registration endpoint for the post of Agronomist.
+    Saves application and uploaded resume/CV for admin review.
+    """
+    clean_name = full_name.strip()
+    clean_email = email.strip().lower()
+    clean_qualification = qualification.strip()
+    clean_exp = experience.strip()
+    clean_cc = country_code.strip()
+    clean_phone = mobile_no.strip()
+
+    if not clean_name or not clean_email or not clean_qualification or not clean_exp or not clean_phone:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Full name, email, qualification, experience, and mobile number are required.",
+        )
+
+    # Check if application already submitted
+    existing_app = (
+        db.query(AgronomistApplication)
+        .filter(
+            AgronomistApplication.email == clean_email,
+            AgronomistApplication.status.in_(["pending", "hold", "accepted"]),
+        )
+        .first()
+    )
+    if existing_app:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"An application with email '{clean_email}' has already been submitted (status: {existing_app.status}).",
+        )
+
+    # Handle resume upload if provided
+    resume_path = None
+    resume_filename = None
+    if resume and resume.filename:
+        upload_dir = os.path.join(settings.UPLOAD_DIR or "uploads", "resumes")
+        os.makedirs(upload_dir, exist_ok=True)
+        safe_filename = f"{int(time.time())}_{re.sub(r'[^a-zA-Z0-9_.-]', '_', resume.filename)}"
+        target_path = os.path.join(upload_dir, safe_filename)
+        with open(target_path, "wb") as buffer:
+            shutil.copyfileobj(resume.file, buffer)
+        resume_path = target_path
+        resume_filename = resume.filename
+
+    app_record = AgronomistApplication(
+        full_name=clean_name,
+        email=clean_email,
+        qualification=clean_qualification,
+        experience=clean_exp,
+        country_code=clean_cc,
+        mobile_no=clean_phone,
+        resume_path=resume_path,
+        resume_filename=resume_filename,
+        dob=dob.strip() if dob else None,
+        status="pending",
+    )
+    db.add(app_record)
+    db.commit()
+    db.refresh(app_record)
+
+    logger.info(f"New agronomist application submitted: ID {app_record.id} for {clean_name} ({clean_email})")
+    return app_record
 
 
