@@ -1,7 +1,7 @@
 import datetime
-from typing import List, Dict, Any, Optional
-from app.core.config import settings
+from typing import Any
 
+from app.core.config import settings
 
 METRIC_NAMES = [
     "soil_moisture_pct",
@@ -15,7 +15,7 @@ METRIC_NAMES = [
 ]
 
 
-def calculate_slope(x_vals: List[float], y_vals: List[float]) -> float:
+def calculate_slope(x_vals: list[float], y_vals: list[float]) -> float:
     """Calculates linear regression slope (dy/dx)."""
     n = len(x_vals)
     if n < 2:
@@ -50,10 +50,10 @@ def get_trend_label(metric: str, slope: float) -> str:
 
 
 def compute_sensor_summary(
-    readings: List[Dict[str, Any]],
-    submission_time: Optional[datetime.datetime] = None,
-    timezone_str: Optional[str] = None,
-) -> Dict[str, Any]:
+    readings: list[dict[str, Any]],
+    submission_time: datetime.datetime | None = None,
+    timezone_str: str | None = None,
+) -> dict[str, Any]:
     """
     Computes summary metrics, 24h stats, trends, leaf wetness hours, and staleness.
     """
@@ -87,7 +87,7 @@ def compute_sensor_summary(
                     return datetime.datetime.strptime(s, fmt)
                 except ValueError:
                     continue
-            return datetime.datetime.now(datetime.timezone.utc)
+            return datetime.datetime.now(datetime.UTC)
 
     sorted_readings = sorted(readings, key=get_reading_dt)
 
@@ -95,12 +95,12 @@ def compute_sensor_summary(
     latest_dt = get_reading_dt(latest_reading)
 
     if latest_dt.tzinfo is not None:
-        latest_dt_utc = latest_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        latest_dt_utc = latest_dt.astimezone(datetime.UTC).replace(tzinfo=None)
     else:
         latest_dt_utc = latest_dt
 
     # Latest values
-    latest_values: Dict[str, Any] = {
+    latest_values: dict[str, Any] = {
         "measured_at": latest_dt.isoformat(),
     }
     for m in METRIC_NAMES:
@@ -121,8 +121,8 @@ def compute_sensor_summary(
     if not r_24h:
         r_24h = sorted_readings[-24:] if len(sorted_readings) >= 24 else sorted_readings
 
-    last_24h_stats: Dict[str, Any] = {}
-    trends: Dict[str, str] = {}
+    last_24h_stats: dict[str, Any] = {}
+    trends: dict[str, str] = {}
 
     t0 = get_reading_dt(sorted_readings[0])
 
@@ -164,9 +164,9 @@ def compute_sensor_summary(
 
     # Data age
     if submission_time is None:
-        submission_time = datetime.datetime.now(datetime.timezone.utc)
+        submission_time = datetime.datetime.now(datetime.UTC)
     if submission_time.tzinfo is not None:
-        sub_utc = submission_time.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        sub_utc = submission_time.astimezone(datetime.UTC).replace(tzinfo=None)
     else:
         sub_utc = submission_time
 

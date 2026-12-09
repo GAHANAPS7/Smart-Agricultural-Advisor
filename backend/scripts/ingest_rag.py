@@ -5,14 +5,14 @@ Usage:
     python -m scripts.ingest_rag [--reset] [--only FILE]
 """
 
-import os
-import sys
+import argparse
 import csv
 import hashlib
-import argparse
 import logging
+import os
+import sys
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import Any
 
 import fitz  # PyMuPDF
 from sqlalchemy.orm import Session
@@ -24,7 +24,11 @@ if str(backend_dir) not in sys.path:
 
 from app.core.database import SessionLocal
 from app.models.models import RAGDocument
-from app.rag.chroma import get_chroma_client, get_agronomy_collection, reset_agronomy_collection
+from app.rag.chroma import (
+    get_agronomy_collection,
+    get_chroma_client,
+    reset_agronomy_collection,
+)
 from app.rag.chunker import chunk_text, clean_repeated_headers_footers
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -47,10 +51,10 @@ def locate_rag_dir() -> Path:
 
 def ingest_documents(
     reset: bool = False,
-    only_file: Optional[str] = None,
-    embedding_function: Optional[Any] = None,
-    db_session: Optional[Session] = None,
-) -> Dict[str, Any]:
+    only_file: str | None = None,
+    embedding_function: Any | None = None,
+    db_session: Session | None = None,
+) -> dict[str, Any]:
     """
     Ingests all PDFs listed in manifest.csv into Chroma collection 'agronomy_docs'.
     """
@@ -142,7 +146,7 @@ def ingest_documents(
             continue
 
         page_count = len(doc)
-        raw_pages_text: List[str] = []
+        raw_pages_text: list[str] = []
         doc_total_words = 0
 
         for page in doc:
@@ -204,7 +208,7 @@ def ingest_documents(
         doc_id = doc_record.id
 
         # Chunk per page
-        chunks_to_upsert: List[Dict[str, Any]] = []
+        chunks_to_upsert: list[dict[str, Any]] = []
         for page_idx, page_content in enumerate(cleaned_pages, start=1):
             page_chunks = chunk_text(page_content, target_words=150, overlap_words=30, min_words=40)
             for c_idx, c_text in enumerate(page_chunks):

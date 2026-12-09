@@ -1,16 +1,16 @@
-import os
-import time
+import hashlib
 import json
 import logging
-import hashlib
+import os
 import threading
-from typing import List, Optional, Dict, Any, Type, TypeVar, Union
-from pydantic import BaseModel
-from sqlalchemy.orm import Session
+import time
+from typing import Any, TypeVar
 
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.models.models import LLMCall
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.gemini")
 
@@ -19,7 +19,6 @@ T = TypeVar("T", bound=BaseModel)
 
 class QuotaExceededError(Exception):
     """Raised when Gemini API quota or rate limit is exhausted after max retries."""
-    pass
 
 
 class RateLimiter:
@@ -140,12 +139,12 @@ class GeminiClient:
         self,
         step: str,
         prompt: str,
-        response_schema: Type[T],
-        case_id: Optional[int] = None,
+        response_schema: type[T],
+        case_id: int | None = None,
         prompt_version: int = 1,
-        canonical_inputs: Optional[Dict[str, Any]] = None,
-        images: Optional[List[Union[bytes, str]]] = None,
-        db: Optional[Session] = None,
+        canonical_inputs: dict[str, Any] | None = None,
+        images: list[bytes | str] | None = None,
+        db: Session | None = None,
     ) -> T:
         """
         Structured JSON output validated by Pydantic (response_mime_type="application/json", response_schema).
@@ -273,7 +272,7 @@ class GeminiClient:
         prompt: str,
         image_bytes: bytes,
         mime_type: str = "image/png",
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         Extracts structured JSON table rows from an image using Gemini.
         Returns list of row dicts.
@@ -308,7 +307,7 @@ class GeminiClient:
             logger.warning(f"generate_structured_from_image failed: {e}")
             return []
 
-    def _build_mock_response(self, step: str, response_schema: Type[T]) -> Dict[str, Any]:
+    def _build_mock_response(self, step: str, response_schema: type[T]) -> dict[str, Any]:
         """Provides realistic mock structured output matching required response schema."""
         if step == "image_analysis":
             return {
@@ -464,7 +463,7 @@ class GeminiClient:
             logger.error(f"Gemini translation failed: {e}. Falling back to mock format.")
             return f"[{target_lang}] {text}"
 
-    def batch_translate(self, texts: List[str], target_lang: str) -> List[str]:
+    def batch_translate(self, texts: list[str], target_lang: str) -> list[str]:
         """Translates multiple texts in ONE call."""
         if not texts:
             return []
@@ -496,7 +495,7 @@ class GeminiClient:
             logger.error(f"Gemini batch translation failed: {e}. Falling back to individual mock format.")
             return [f"[{target_lang}] {t}" for t in texts]
 
-    def transcribe(self, file_path: str, lang_hint: Optional[str] = None) -> str:
+    def transcribe(self, file_path: str, lang_hint: str | None = None) -> str:
         """Transcribes an audio file into text."""
         if self.ai_mode == "mock" or not self._client:
             return "(voice note, mock transcript)"
@@ -525,8 +524,8 @@ class GeminiClient:
     def generate_farmer_summary(
         self,
         crop: str,
-        approved_actions: List[str],
-        final_suggestion: Optional[str],
+        approved_actions: list[str],
+        final_suggestion: str | None,
         lang: str = "en"
     ) -> str:
         """

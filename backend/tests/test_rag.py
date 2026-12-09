@@ -11,29 +11,30 @@ Comprehensive tests for RAG pipeline:
 All embedding calls use a FakeEmbeddingFunction so nothing is downloaded.
 """
 
-import os
-import fitz
-import pytest
 import hashlib
-from typing import List
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import chromadb
-from fastapi.testclient import TestClient
-
-from app.rag.chunker import chunk_text, clean_repeated_headers_footers, format_citation
-from app.rag.retriever import ChromaRetriever, build_retrieval_query, format_sensor_interpretations
-from app.services.ai.gemini_service import GeminiRecommender, RecommenderResult, CandidateRec
-from app.guardrails.engine import GuardrailEngine
-from app.models.models import Case, Recommendation, RAGDocument, User
-from app.core.config import settings
-from app.main import app
-from app.core.database import get_db
+import fitz
+import pytest
 from app.api.deps import get_current_user
-
-
-from chromadb.api.types import EmbeddingFunction, Documents, Embeddings
+from app.core.database import get_db
+from app.guardrails.engine import GuardrailEngine
+from app.main import app
+from app.models.models import Case, RAGDocument, Recommendation
+from app.rag.chunker import chunk_text, clean_repeated_headers_footers
+from app.rag.retriever import (
+    ChromaRetriever,
+    build_retrieval_query,
+    format_sensor_interpretations,
+)
+from app.services.ai.gemini_service import (
+    CandidateRec,
+    GeminiRecommender,
+    RecommenderResult,
+)
+from chromadb.api.types import Documents, EmbeddingFunction, Embeddings
+from fastapi.testclient import TestClient
 
 
 class FakeEmbeddingFunction(EmbeddingFunction[Documents]):

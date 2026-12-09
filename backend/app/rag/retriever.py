@@ -4,11 +4,12 @@ Implements the Retriever interface from app.services.ai.interfaces.
 """
 
 import logging
-from typing import List, Dict, Any, Optional
-from app.services.ai.interfaces import Retriever
+from typing import Any
+
 from app.core.config import settings
 from app.rag.chroma import get_agronomy_collection
 from app.rag.chunker import format_citation
+from app.services.ai.interfaces import Retriever
 
 logger = logging.getLogger("agriadvisor.rag.retriever")
 
@@ -16,15 +17,15 @@ _EMPTY_INDEX_LOGGED = False
 
 
 def format_sensor_interpretations(
-    interpretation: Optional[List[Dict[str, Any]]] = None,
-    sensor_summary: Optional[Dict[str, Any]] = None,
-    crop: Optional[str] = None,
-) -> List[str]:
+    interpretation: list[dict[str, Any]] | None = None,
+    sensor_summary: dict[str, Any] | None = None,
+    crop: str | None = None,
+) -> list[str]:
     """
     Turns sensor interpretation labels and summary anomalies into plain English phrases.
     Example: 'low soil nitrogen', 'dry soil', 'high leaf wetness and humidity', 'fungal pressure'.
     """
-    phrases: List[str] = []
+    phrases: list[str] = []
     interps = interpretation
     if not interps and sensor_summary:
         try:
@@ -73,22 +74,22 @@ def format_sensor_interpretations(
 
 
 def build_retrieval_query(
-    query: Optional[str] = None,
-    issue_hint: Optional[str] = None,
-    observations: Optional[List[Dict[str, Any]]] = None,
-    farmer_description: Optional[str] = None,
-    farmer_language: Optional[str] = "en",
-    crop: Optional[str] = None,
-    growth_stage: Optional[str] = None,
-    soil_data: Optional[Dict[str, Any]] = None,
-    weather_data: Optional[Dict[str, Any]] = None,
-    sensor_summary: Optional[Dict[str, Any]] = None,
-    interpretation: Optional[List[Dict[str, Any]]] = None,
+    query: str | None = None,
+    issue_hint: str | None = None,
+    observations: list[dict[str, Any]] | None = None,
+    farmer_description: str | None = None,
+    farmer_language: str | None = "en",
+    crop: str | None = None,
+    growth_stage: str | None = None,
+    soil_data: dict[str, Any] | None = None,
+    weather_data: dict[str, Any] | None = None,
+    sensor_summary: dict[str, Any] | None = None,
+    interpretation: list[dict[str, Any]] | None = None,
 ) -> str:
     """
     Constructs an agronomic retrieval query from all available case telemetry and inputs.
     """
-    parts: List[str] = []
+    parts: list[str] = []
 
     if query and query.strip():
         parts.append(query.strip())
@@ -162,7 +163,7 @@ class ChromaRetriever(Retriever):
     Retriever implementing the Retriever interface backed by ChromaDB PersistentClient.
     """
 
-    def __init__(self, collection: Optional[Any] = None):
+    def __init__(self, collection: Any | None = None):
         self._collection = collection
 
     @property
@@ -174,22 +175,22 @@ class ChromaRetriever(Retriever):
     def retrieve_guidance(
         self,
         query: str = "",
-        top_k: Optional[int] = None,
-        source_type: Optional[str] = None,
-        min_relevance: Optional[float] = None,
+        top_k: int | None = None,
+        source_type: str | None = None,
+        min_relevance: float | None = None,
         # Extended arguments matching case context
-        observations: Optional[List[Dict[str, Any]]] = None,
-        farmer_description: Optional[str] = None,
-        farmer_language: Optional[str] = "en",
-        crop: Optional[str] = None,
-        growth_stage: Optional[str] = None,
-        soil_data: Optional[Dict[str, Any]] = None,
-        weather_data: Optional[Dict[str, Any]] = None,
-        sensor_summary: Optional[Dict[str, Any]] = None,
-        interpretation: Optional[List[Dict[str, Any]]] = None,
-        issue_hint: Optional[str] = None,
+        observations: list[dict[str, Any]] | None = None,
+        farmer_description: str | None = None,
+        farmer_language: str | None = "en",
+        crop: str | None = None,
+        growth_stage: str | None = None,
+        soil_data: dict[str, Any] | None = None,
+        weather_data: dict[str, Any] | None = None,
+        sensor_summary: dict[str, Any] | None = None,
+        interpretation: list[dict[str, Any]] | None = None,
+        issue_hint: str | None = None,
         **kwargs: Any,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         global _EMPTY_INDEX_LOGGED
 
         k = top_k if top_k is not None else settings.RAG_TOP_K
@@ -253,7 +254,7 @@ class ChromaRetriever(Retriever):
         metadatas = results["metadatas"][0]
         distances = results.get("distances", [[]])[0]
 
-        output: List[Dict[str, Any]] = []
+        output: list[dict[str, Any]] = []
         for idx in range(len(ids)):
             chunk_id = ids[idx]
             text = documents[idx]

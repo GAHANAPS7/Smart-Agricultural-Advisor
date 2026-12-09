@@ -1,10 +1,10 @@
 import logging
-from typing import Optional
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+
+from app.auth.firebase_client import FirebaseClient, get_firebase
 from app.core.config import settings
 from app.models.models import User
-from app.auth.firebase_client import get_firebase, FirebaseClient
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.seed")
 
@@ -36,7 +36,7 @@ SEED_ACCOUNTS = [
 ]
 
 
-def seed_users(db: Session, fb: Optional[FirebaseClient] = None):
+def seed_users(db: Session, fb: FirebaseClient | None = None):
     """
     Ensure the three initial accounts exist in BOTH Firebase and the database:
     - admin ("Administrator")

@@ -1,15 +1,15 @@
-import pytest
 import os
-import yaml
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from fastapi.testclient import TestClient
 
-from app.core.database import Base, get_db
-from app.main import app
-from app.models.models import User, Farm, Field, Case, ChemicalRule
+import pytest
+import yaml
 from app.api.deps import get_current_user
 from app.auth.firebase_client import get_firebase
+from app.core.database import Base, get_db
+from app.main import app
+from app.models.models import ChemicalRule, Farm, Field, User
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 # Test in-memory SQLite database
 TEST_DATABASE_URL = "sqlite:///:memory:"

@@ -8,27 +8,25 @@ Auto-resolves outbreaks when no new cases arrive for OUTBREAK_WINDOW_DAYS.
 Sends privacy-safe notifications to admins and nearby farmers growing the same crop.
 """
 
-import math
-import logging
 import datetime
-from typing import List, Dict, Any, Optional, Tuple, Set
-from sqlalchemy.orm import Session
-from sqlalchemy import func
-from sqlalchemy.exc import IntegrityError
+import logging
+import math
+from typing import Any
 
-from app.models.models import (
-    Case,
-    Outbreak,
-    OutbreakNotified,
-    outbreak_cases,
-    Farm,
-    User,
-)
-from app.services.case_state import CaseState
-from app.services.weather import get_farm_location
-from app.services.notifications import notify
 from app.core.config import settings
 from app.core.database import SessionLocal
+from app.models.models import (
+    Case,
+    Farm,
+    Outbreak,
+    OutbreakNotified,
+    User,
+)
+from app.services.notifications import notify
+from app.services.weather import get_farm_location
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.outbreaks")
 
@@ -51,7 +49,7 @@ def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> fl
     return R * c
 
 
-def get_farm_owner(db: Session, farm: Farm) -> Optional[User]:
+def get_farm_owner(db: Session, farm: Farm) -> User | None:
     """Resolves the user who owns or manages the given farm."""
     if farm and farm.operator_name:
         u = (
@@ -80,7 +78,7 @@ def get_farm_owner(db: Session, farm: Farm) -> Optional[User]:
 def auto_resolve_stale_outbreaks(
     db: Session,
     window_days: int,
-    now: Optional[datetime.datetime] = None,
+    now: datetime.datetime | None = None,
 ) -> int:
     """
     Auto-resolves open outbreaks that have had no new cases for window_days.
@@ -98,8 +96,7 @@ def auto_resolve_stale_outbreaks(
         latest_time = ob.last_seen
         if ob.cases:
             max_case_time = max(c.created_at for c in ob.cases)
-            if max_case_time > latest_time:
-                latest_time = max_case_time
+            latest_time = max(latest_time, max_case_time)
 
         if latest_time < cutoff:
             ob.status = "resolved"
@@ -116,12 +113,12 @@ def auto_resolve_stale_outbreaks(
 
 def detect_outbreaks(
     db: Session,
-    window_days: Optional[int] = None,
-    radius_km: Optional[float] = None,
-    min_farms: Optional[int] = None,
-    alert_farms: Optional[int] = None,
-    now: Optional[datetime.datetime] = None,
-) -> List[Outbreak]:
+    window_days: int | None = None,
+    radius_km: float | None = None,
+    min_farms: int | None = None,
+    alert_farms: int | None = None,
+    now: datetime.datetime | None = None,
+) -> list[Outbreak]:
     """
     Main outbreak detection engine:
     1. Auto-resolves stale outbreaks older than window_days.
@@ -156,7 +153,7 @@ def detect_outbreaks(
     )
 
     # 3. Associate cases with farm coordinates and group by (category, crop)
-    grouped_cases: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+    grouped_cases: dict[tuple[str, str], list[dict[str, Any]]] = {}
 
     for c in cases:
         if not c.crop:
@@ -179,12 +176,12 @@ def detect_outbreaks(
             "created_at": c.created_at,
         })
 
-    resulting_outbreaks: List[Outbreak] = []
+    resulting_outbreaks: list[Outbreak] = []
 
     # 4. Cluster distinct farms greedily inside each group
     for (cat, crop_name), items in grouped_cases.items():
         # clusters: list of dicts with center_lat, center_lng, farms: {farm_id: (lat, lng)}, cases: [case]
-        clusters: List[Dict[str, Any]] = []
+        clusters: list[dict[str, Any]] = []
 
         for item in items:
             p_lat, p_lng = item["lat"], item["lng"]
@@ -236,7 +233,7 @@ def detect_outbreaks(
                 .all()
             )
 
-            matched_ob: Optional[Outbreak] = None
+            matched_ob: Outbreak | None = None
             for ob_candidate in existing_open:
                 dist_to_center = haversine_distance(c_lat, c_lng, ob_candidate.center_lat, ob_candidate.center_lng)
                 if dist_to_center <= r_km:
@@ -251,7 +248,7 @@ def detect_outbreaks(
                         matched_ob.cases.append(c_item)
 
                 # Recompute distinct farms from all linked cases
-                all_farms: Dict[int, Tuple[float, float]] = {}
+                all_farms: dict[int, tuple[float, float]] = {}
                 for case_obj in matched_ob.cases:
                     f_obj = case_obj.farm or db.query(Farm).filter(Farm.id == case_obj.farm_id).first()
                     if f_obj:
@@ -306,7 +303,7 @@ def dispatch_outbreak_notifications(db: Session, outbreak: Outbreak) -> None:
     2. Farmers: whose farm is within the radius and grows the same crop, notified ONCE per outbreak.
        Privacy-safe payload: no farm or farmer names, approximate area only, generic action line.
     """
-    already_notified_user_ids: Set[int] = set(
+    already_notified_user_ids: set[int] = set(
         uid for (uid,) in db.query(OutbreakNotified.user_id).filter(OutbreakNotified.outbreak_id == outbreak.id).all()
     )
 

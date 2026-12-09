@@ -1,71 +1,69 @@
 import csv
+import datetime
 import io
+import logging
 import os
 import re
 import time
-import datetime
-import logging
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query, Body
-from fastapi.responses import StreamingResponse, FileResponse
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
-from app.core.database import get_db
+from app.api.deps import get_current_user, require_role
+from app.api.routes.auth import validate_password, validate_username
+from app.auth.firebase_client import FirebaseClient, get_firebase
 from app.core.config import settings
+from app.core.database import get_db
 from app.models.models import (
-    User,
-    Case,
+    AgronomistApplication,
     Assignment,
+    Case,
     Message,
     MessageTranslation,
+    Notification,
     OutcomeFeedback,
     Review,
-    Notification,
-    AgronomistApplication,
+    User,
 )
 from app.schemas.schemas import (
-    AdminUserRead,
-    AdminCreateAgronomist,
-    AdminResetPassword,
     AdminAgronomistRead,
     AdminAgronomistUpdate,
-    AdminAssignIn,
-    AdminCommunicationRead,
-    AdminFeedbackRead,
-    CaseRead,
-    AdminCaseRead,
-    AdminNotificationLogItem,
-    AdminNotificationLogResponse,
-    AdminNotificationTestIn,
     AdminAnalyticsResponse,
-    AdminDemoStatusResponse,
+    AdminAssignIn,
+    AdminCaseRead,
+    AdminCommunicationRead,
+    AdminCreateAgronomist,
     AdminDemoLoadRequest,
     AdminDemoLoadResponse,
     AdminDemoResetResponse,
-    AgronomistApplicationRead,
+    AdminDemoStatusResponse,
+    AdminFeedbackRead,
+    AdminNotificationLogItem,
+    AdminNotificationLogResponse,
+    AdminNotificationTestIn,
+    AdminResetPassword,
+    AdminUserRead,
     AgronomistApplicationAction,
+    AgronomistApplicationRead,
 )
-from app.services.demo_loader import get_demo_status, load_demo_data, reset_demo_data
 from app.services.analytics import (
-    parse_and_validate_range,
-    get_admin_analytics_data,
     export_analytics_csv,
+    get_admin_analytics_data,
+    parse_and_validate_range,
 )
-from app.api.deps import require_role, get_current_user
-from app.api.routes.auth import validate_username, validate_password
-from app.auth.firebase_client import get_firebase, FirebaseClient
 from app.services.assignment import get_agronomist_open_count
+from app.services.demo_loader import get_demo_status, load_demo_data, reset_demo_data
 from app.services.notifications import notify, notify_agronomist_application_status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi.responses import FileResponse, StreamingResponse
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.admin")
 
 router = APIRouter(prefix="/admin", tags=["Admin"], dependencies=[Depends(require_role("admin"))])
 
 
-@router.get("/users", response_model=List[AdminUserRead])
+@router.get("/users", response_model=list[AdminUserRead])
 def list_users(
-    role: Optional[str] = None,
+    role: str | None = None,
     db: Session = Depends(get_db),
 ):
     """
@@ -157,7 +155,7 @@ def create_agronomist(
     return agronomist
 
 
-@router.get("/agronomists", response_model=List[AdminAgronomistRead])
+@router.get("/agronomists", response_model=list[AdminAgronomistRead])
 def list_agronomists_metrics(db: Session = Depends(get_db)):
     """
     List agronomists with operational metrics:
@@ -292,12 +290,12 @@ def update_agronomist_config(
     )
 
 
-@router.get("/cases", response_model=List[AdminCaseRead])
+@router.get("/cases", response_model=list[AdminCaseRead])
 def admin_list_cases(
-    status: Optional[str] = None,
-    agronomist_id: Optional[int] = None,
-    unassigned: Optional[bool] = None,
-    farmer_id: Optional[int] = None,
+    status: str | None = None,
+    agronomist_id: int | None = None,
+    unassigned: bool | None = None,
+    farmer_id: int | None = None,
     db: Session = Depends(get_db),
 ):
     """
@@ -419,13 +417,13 @@ def admin_assign_case(
 def _fetch_admin_communications_data(
     db: Session,
     admin_lang: str,
-    farmer_id: Optional[int] = None,
-    agronomist_id: Optional[int] = None,
-    case_id: Optional[int] = None,
-    kind: Optional[str] = None,
-    start_date: Optional[str] = None,
-    end_date: Optional[str] = None,
-) -> List[AdminCommunicationRead]:
+    farmer_id: int | None = None,
+    agronomist_id: int | None = None,
+    case_id: int | None = None,
+    kind: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> list[AdminCommunicationRead]:
     query = (
         db.query(Message, Case, User)
         .join(Case, Message.case_id == Case.id)
@@ -515,14 +513,14 @@ def _fetch_admin_communications_data(
     return results
 
 
-@router.get("/communications", response_model=List[AdminCommunicationRead])
+@router.get("/communications", response_model=list[AdminCommunicationRead])
 def get_admin_communications(
-    farmer_id: Optional[int] = None,
-    agronomist_id: Optional[int] = None,
-    case_id: Optional[int] = None,
-    kind: Optional[str] = None,
-    start_date: Optional[str] = None,
-    end_date: Optional[str] = None,
+    farmer_id: int | None = None,
+    agronomist_id: int | None = None,
+    case_id: int | None = None,
+    kind: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
     page: int = 1,
     limit: int = 50,
     db: Session = Depends(get_db),
@@ -541,12 +539,12 @@ def get_admin_communications(
 
 @router.get("/communications.csv")
 def export_admin_communications_csv(
-    farmer_id: Optional[int] = None,
-    agronomist_id: Optional[int] = None,
-    case_id: Optional[int] = None,
-    kind: Optional[str] = None,
-    start_date: Optional[str] = None,
-    end_date: Optional[str] = None,
+    farmer_id: int | None = None,
+    agronomist_id: int | None = None,
+    case_id: int | None = None,
+    kind: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_role("admin")),
 ):
@@ -595,11 +593,11 @@ def export_admin_communications_csv(
     )
 
 
-@router.get("/feedback", response_model=List[AdminFeedbackRead])
+@router.get("/feedback", response_model=list[AdminFeedbackRead])
 def get_admin_feedback(
-    agronomist_id: Optional[int] = None,
-    rating: Optional[int] = None,
-    case_id: Optional[int] = None,
+    agronomist_id: int | None = None,
+    rating: int | None = None,
+    case_id: int | None = None,
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_role("admin")),
 ):
@@ -725,12 +723,12 @@ def delete_user(
 
 @router.get("/notification-log", response_model=AdminNotificationLogResponse)
 def get_admin_notification_log(
-    channel: Optional[str] = None,
-    status: Optional[str] = None,
-    user_id: Optional[int] = None,
-    event: Optional[str] = None,
-    start_date: Optional[str] = None,
-    end_date: Optional[str] = None,
+    channel: str | None = None,
+    status: str | None = None,
+    user_id: int | None = None,
+    event: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
     page: int = 1,
     page_size: int = 20,
     db: Session = Depends(get_db),
@@ -864,8 +862,8 @@ def send_admin_test_notification(
 # -----------------------------
 @router.get("/analytics", response_model=AdminAnalyticsResponse)
 def get_analytics(
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
     db: Session = Depends(get_db),
 ):
     """
@@ -892,8 +890,8 @@ def get_analytics(
 @router.get("/analytics/export.csv")
 def export_analytics(
     section: str = Query("kpis", pattern="^(kpis|cases|agents|sensors)$"),
-    from_date: Optional[str] = Query(None, alias="from"),
-    to_date: Optional[str] = Query(None, alias="to"),
+    from_date: str | None = Query(None, alias="from"),
+    to_date: str | None = Query(None, alias="to"),
     db: Session = Depends(get_db),
 ):
     """
@@ -943,7 +941,7 @@ def demo_status(db: Session = Depends(get_db)):
 
 @router.post("/demo/load", response_model=AdminDemoLoadResponse)
 def load_demo(
-    payload: Optional[AdminDemoLoadRequest] = Body(None),
+    payload: AdminDemoLoadRequest | None = Body(None),
     db: Session = Depends(get_db),
 ):
     """
@@ -983,9 +981,9 @@ def reset_demo(db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 # Agronomist Application Review Endpoints
 # ---------------------------------------------------------------------------
-@router.get("/agronomist-applications", response_model=List[AgronomistApplicationRead])
+@router.get("/agronomist-applications", response_model=list[AgronomistApplicationRead])
 def list_agronomist_applications(
-    status_filter: Optional[str] = Query(None, alias="status"),
+    status_filter: str | None = Query(None, alias="status"),
     db: Session = Depends(get_db),
 ):
     """

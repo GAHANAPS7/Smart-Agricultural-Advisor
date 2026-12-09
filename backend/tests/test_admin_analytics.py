@@ -1,22 +1,20 @@
 import datetime
-import pytest
-from fastapi.testclient import TestClient
 
-from app.main import app
+import pytest
 from app.api.deps import get_current_user
+from app.main import app
 from app.models.models import (
-    Case,
-    Review,
     Assignment,
-    OutcomeFeedback,
-    SensorReport,
-    WeatherAlert,
+    Case,
     Farm,
     Field,
-    Message,
+    OutcomeFeedback,
+    Review,
+    SensorReport,
+    WeatherAlert,
 )
-from app.services.case_state import CaseState
 from app.services.analytics import clear_analytics_cache
+from app.services.case_state import CaseState
 
 
 @pytest.fixture(autouse=True)

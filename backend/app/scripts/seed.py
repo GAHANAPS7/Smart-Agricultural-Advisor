@@ -1,24 +1,25 @@
-import os
-import yaml
 import logging
-from sqlalchemy.orm import Session
-from app.core.database import SessionLocal, Base, engine
+import os
+
+import yaml
+from app.core.database import Base, SessionLocal, engine
 from app.models.models import (
-    User,
+    AuditLog,
+    Case,
+    ChemicalRule,
     Farm,
     Field,
-    Case,
-    Observation,
-    SoilResult,
-    WeatherSnapshot,
-    Recommendation,
     GuardrailResult,
-    Review,
-    Report,
-    ChemicalRule,
+    Observation,
     PromptTemplate,
-    AuditLog,
+    Recommendation,
+    Report,
+    Review,
+    SoilResult,
+    User,
+    WeatherSnapshot,
 )
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.seed")
 

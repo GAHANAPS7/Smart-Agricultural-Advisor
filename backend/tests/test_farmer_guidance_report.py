@@ -1,13 +1,19 @@
-import os
-import pytest
 from unittest.mock import patch
-from fastapi.testclient import TestClient
 
-from app.main import app
-from app.core.database import get_db
-from app.models.models import Case, Farm, Field, User, Recommendation, GuardrailResult, SensorReport, SensorReading, Report
+import pytest
 from app.api.deps import get_current_user
+from app.core.database import get_db
+from app.main import app
+from app.models.models import (
+    Case,
+    GuardrailResult,
+    Recommendation,
+    Report,
+    SensorReading,
+    User,
+)
 from app.services.case_state import CaseState
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture(autouse=True)

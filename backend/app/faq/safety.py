@@ -1,8 +1,9 @@
 import os
 import re
 import unicodedata
+from typing import Any
+
 import yaml
-from typing import Optional, Dict, Any, List
 from app.core.config import settings
 
 SAFETY_MESSAGES = {
@@ -13,7 +14,7 @@ SAFETY_MESSAGES = {
 
 _SAFETY_CONFIG = None
 
-def load_safety_config() -> Dict[str, Any]:
+def load_safety_config() -> dict[str, Any]:
     global _SAFETY_CONFIG
     if _SAFETY_CONFIG is not None:
         return _SAFETY_CONFIG
@@ -81,7 +82,7 @@ def normalize_text(text: str) -> str:
     return text[:300]
 
 
-def check_safety_emergency(question: str) -> Optional[Dict[str, Any]]:
+def check_safety_emergency(question: str) -> dict[str, Any] | None:
     """
     Deterministic safety layer (runs first, no LLM).
     Checks for poisoning and chemical exposure keywords across en, hi, kn, and romanized forms.

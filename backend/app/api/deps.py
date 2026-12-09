@@ -1,18 +1,19 @@
 import logging
-from typing import Optional, Callable
-from fastapi import Depends, HTTPException, Header, status
-from sqlalchemy.orm import Session
+from collections.abc import Callable
+
+from app.auth.firebase_client import FirebaseClient, get_firebase
 from app.core.database import get_db
 from app.models.models import User
-from app.auth.firebase_client import get_firebase, FirebaseClient
+from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.auth")
 
 
 def get_current_user(
-    authorization: Optional[str] = Header(None),
-    x_demo_role: Optional[str] = Header(None, alias="X-Demo-Role"),
-    x_user_role: Optional[str] = Header(None, alias="X-User-Role"),
+    authorization: str | None = Header(None),
+    x_demo_role: str | None = Header(None, alias="X-Demo-Role"),
+    x_user_role: str | None = Header(None, alias="X-User-Role"),
     db: Session = Depends(get_db),
     fb: FirebaseClient = Depends(get_firebase),
 ) -> User:

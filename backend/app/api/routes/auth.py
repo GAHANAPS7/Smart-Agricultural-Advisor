@@ -1,30 +1,38 @@
+import logging
 import os
 import re
-import time
 import shutil
-import logging
+import time
 from collections import defaultdict
 from threading import Lock
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Request, Form, File, UploadFile, status
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
-from app.core.database import get_db
+from app.api.deps import get_current_user
+from app.auth.firebase_client import FirebaseClient, get_firebase
 from app.core.config import settings
-from app.models.models import User, AgronomistApplication, Farm
+from app.core.database import get_db
+from app.models.models import AgronomistApplication, Farm, User
 from app.schemas.schemas import (
-    UserRegister,
-    UserRegisterResponse,
-    UserMe,
+    AgronomistApplicationRead,
     AvailabilityUpdate,
     LanguageUpdate,
     NotificationPrefsUpdate,
+    UserMe,
     UserProfileUpdate,
-    AgronomistApplicationRead,
+    UserRegister,
+    UserRegisterResponse,
 )
-from app.api.deps import get_current_user
-from app.auth.firebase_client import get_firebase, FirebaseClient
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    UploadFile,
+    status,
+)
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.auth")
 
@@ -290,8 +298,8 @@ async def submit_agronomist_application(
     experience: str = Form(...),
     country_code: str = Form("+91"),
     mobile_no: str = Form(...),
-    dob: Optional[str] = Form(None),
-    resume: Optional[UploadFile] = File(None),
+    dob: str | None = Form(None),
+    resume: UploadFile | None = File(None),
     db: Session = Depends(get_db),
 ):
     """

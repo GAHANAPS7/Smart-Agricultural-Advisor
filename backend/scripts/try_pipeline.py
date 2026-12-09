@@ -10,15 +10,24 @@ Manual test script that:
 """
 import os
 import sys
-import datetime
 
 # Add project root to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.core.database import SessionLocal
-from app.models.models import User, Farm, Field, Case, CaseFile, Observation, SoilResult, Recommendation, GuardrailResult
-from app.services.case_state import CaseState
+from app.models.models import (
+    Case,
+    CaseFile,
+    Farm,
+    Field,
+    GuardrailResult,
+    Observation,
+    Recommendation,
+    SoilResult,
+    User,
+)
 from app.services.ai.pipeline import run_case_pipeline
+from app.services.case_state import CaseState
 
 
 def main():

@@ -4,29 +4,26 @@ Privacy-safe Notifications, and Role Authorization.
 """
 
 import datetime
-from unittest.mock import patch, MagicMock
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
+from unittest.mock import patch
 
+from app.api.deps import get_current_user
 from app.models.models import (
+    Case,
     Farm,
     Field,
-    Case,
-    User,
     Outbreak,
     OutbreakNotified,
-    outbreak_cases,
+    User,
 )
 from app.services.case_state import CaseState
 from app.services.outbreaks import (
-    haversine_distance,
-    detect_outbreaks,
     auto_resolve_stale_outbreaks,
+    detect_outbreaks,
     dispatch_outbreak_notifications,
+    haversine_distance,
 )
-from app.api.deps import get_current_user
-
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 # =====================================================================
 # 1. Haversine Distance & Clustering Boundary Tests

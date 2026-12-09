@@ -1,12 +1,13 @@
-import os
 import html
-from typing import Tuple, Dict, Any, List
+import os
 from collections import defaultdict
+from typing import Any
+
 from app.core.config import settings
 
 TEMPLATES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates")
 
-ALL_EVENTS: List[str] = [
+ALL_EVENTS: list[str] = [
     "case_assigned",
     "case_reassigned",
     "case_decision",
@@ -18,7 +19,7 @@ ALL_EVENTS: List[str] = [
     "outbreak_detected",
 ]
 
-ALL_LANGS: List[str] = ["en", "hi", "kn"]
+ALL_LANGS: list[str] = ["en", "hi", "kn"]
 
 
 class SafeDict(defaultdict):
@@ -49,7 +50,7 @@ def validate_all_templates_exist() -> None:
         raise FileNotFoundError(f"Missing notification templates: {', '.join(missing)}")
 
 
-def render_template(event: str, lang: str, payload: Dict[str, Any]) -> Tuple[str, str, str]:
+def render_template(event: str, lang: str, payload: dict[str, Any]) -> tuple[str, str, str]:
     """
     Renders the template for the given event and language using str.format.
     Returns (subject, plain_text_body, html_body).

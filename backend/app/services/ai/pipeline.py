@@ -1,34 +1,34 @@
-import logging
 import datetime
-from typing import Optional, Dict, Any, List
-from sqlalchemy.orm import Session
+import logging
+from typing import Any
 
 from app.core.database import SessionLocal
+from app.guardrails.engine import GuardrailEngine
 from app.models.models import (
     Case,
-    Observation,
-    SoilResult,
-    WeatherSnapshot,
-    Recommendation,
     GuardrailResult,
+    Observation,
+    Recommendation,
+    SoilResult,
     User,
+    WeatherSnapshot,
 )
-from app.services.case_state import CaseStateMachine, CaseState
 from app.services.ai.factory import (
     get_image_analyzer,
     get_recommender,
     get_retriever,
 )
-from app.services.weather import fetch_open_meteo_weather
-from app.services.soil_parser import parse_soil_pdf
-from app.guardrails.engine import GuardrailEngine
 from app.services.assignment import assign_case
+from app.services.case_state import CaseState, CaseStateMachine
 from app.services.notifications import notify
+from app.services.soil_parser import parse_soil_pdf
+from app.services.weather import fetch_open_meteo_weather
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.pipeline")
 
 
-def run_case_pipeline(case_id: int, user_id: Optional[int] = None, db: Optional[Session] = None):
+def run_case_pipeline(case_id: int, user_id: int | None = None, db: Session | None = None):
     """
     Executes the diagnostic AI pipeline for a submitted case:
     1. analyze (ImageAnalyzer for images, Soil PDF parser for soil reports, weather)
@@ -56,7 +56,7 @@ def run_case_pipeline(case_id: int, user_id: Optional[int] = None, db: Optional[
             # --------------------------------------------------
             # Check for image files
             image_files = [f for f in case.files if f.file_type in ("crop_image", "leaf_macro", "image")]
-            observations_data: List[Dict[str, Any]] = []
+            observations_data: list[dict[str, Any]] = []
 
             if image_files:
                 analyzer = get_image_analyzer()
@@ -172,7 +172,7 @@ def run_case_pipeline(case_id: int, user_id: Optional[int] = None, db: Optional[
                                 temp_status=weather_res.get("temp_status", "Optimal"),
                                 lat=weather_res.get("lat", lat),
                                 lng=weather_res.get("lng", lng),
-                                fetched_at=datetime.datetime.now(datetime.timezone.utc),
+                                fetched_at=datetime.datetime.now(datetime.UTC),
                                 source="open-meteo",
                                 raw_data=weather_res.get("raw_data"),
                             )

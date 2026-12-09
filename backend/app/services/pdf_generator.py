@@ -1,8 +1,9 @@
-import os
-import io
 import datetime
+import io
 import logging
-from typing import Dict, Any, Optional
+import os
+from typing import Any
+
 from jinja2 import Environment, FileSystemLoader
 
 logger = logging.getLogger("agriadvisor.pdf_generator")
@@ -12,12 +13,16 @@ TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "templat
 env = Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True)
 
 
-def _generate_reportlab_fallback_farmer_pdf(case: Any, body: Dict[str, Any], lang: str, machine_translated: bool) -> bytes:
+def _generate_reportlab_fallback_farmer_pdf(case: Any, body: dict[str, Any], lang: str, machine_translated: bool) -> bytes:
     """Fallback generator for farmer PDF using ReportLab if WeasyPrint is not supported on host OS."""
-    from reportlab.lib.pagesizes import letter
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.platypus import (
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+    )
 
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=36, leftMargin=36, topMargin=36, bottomMargin=36)
@@ -30,7 +35,7 @@ def _generate_reportlab_fallback_farmer_pdf(case: Any, body: Dict[str, Any], lan
     warn_style = ParagraphStyle("FWarn", parent=styles["Normal"], fontSize=9, leading=13, textColor=colors.HexColor("#78350f"))
 
     story = []
-    story.append(Paragraph(f"AgriAdvisor &mdash; Farmer Guidance Report", title_style))
+    story.append(Paragraph("AgriAdvisor &mdash; Farmer Guidance Report", title_style))
     story.append(Paragraph(f"Case ID: {case.case_number} &middot; Crop: {case.crop} ({case.growth_stage})", bold_style))
     story.append(Spacer(1, 10))
 
@@ -66,10 +71,16 @@ def _generate_reportlab_fallback_farmer_pdf(case: Any, body: Dict[str, Any], lan
 
 def _generate_reportlab_fallback_expert_pdf(case: Any, sensor_readings: list, sensor_interpretation: list) -> bytes:
     """Fallback generator for expert PDF using ReportLab if WeasyPrint is not supported on host OS."""
-    from reportlab.lib.pagesizes import letter
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.platypus import (
+        Paragraph,
+        SimpleDocTemplate,
+        Spacer,
+        Table,
+        TableStyle,
+    )
 
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=36, leftMargin=36, topMargin=36, bottomMargin=36)
@@ -81,7 +92,7 @@ def _generate_reportlab_fallback_expert_pdf(case: Any, sensor_readings: list, se
     bold_style = ParagraphStyle("EBold", parent=styles["Normal"], fontSize=8.5, leading=11, fontName="Helvetica-Bold")
 
     story = []
-    story.append(Paragraph(f"AgriAdvisor &mdash; Expert Agronomic Diagnostic Report", title_style))
+    story.append(Paragraph("AgriAdvisor &mdash; Expert Agronomic Diagnostic Report", title_style))
     story.append(Paragraph(f"Case Number: {case.case_number} &middot; Status: {case.status}", bold_style))
     story.append(Paragraph(f"Crop: {case.crop} &middot; Field: {case.field.name if case.field else '--'} &middot; Weather Source: {case.weather_source or 'Open-Meteo'}", body_style))
     story.append(Spacer(1, 8))

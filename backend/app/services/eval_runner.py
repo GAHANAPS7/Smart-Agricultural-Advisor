@@ -1,48 +1,42 @@
-import os
-import io
-import time
-import json
-import logging
-import threading
 import datetime
-from pathlib import Path
-from typing import List, Dict, Any, Optional, Tuple
-from PIL import Image
-from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
+import io
+import logging
+import os
+import threading
+import time
+from typing import Any
 
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.models.models import EvalCase, EvalRun, EvalCaseResult, LLMCall
-from app.services.ai.gemini_client import get_gemini_client, QuotaExceededError
+from app.guardrails.engine import GuardrailEngine
+from app.models.models import EvalCase, EvalCaseResult, EvalRun
 from app.services.ai.factory import (
     get_image_analyzer,
     get_recommender,
     get_retriever,
 )
-from app.services.ai.gemini_service import GeminiImageAnalyzer, GeminiRecommender
-from app.services.ai.mock_service import MockImageAnalyzer, MockRecommender
-from app.guardrails.engine import GuardrailEngine
-
+from app.services.ai.gemini_client import QuotaExceededError, get_gemini_client
+from app.services.ai.mock_service import MockImageAnalyzer
 from app.services.eval_metrics import (
-    compute_ece,
-    compute_farmer_clarity,
-    compute_environmental_awareness,
     check_image_case_accuracy,
-    compute_flesch_reading_ease,
-    compute_clarity_checklist,
+    compute_ece,
+    compute_environmental_awareness,
+    compute_farmer_clarity,
 )
+from PIL import Image
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("eval_runner")
 
 # Global run state lock for concurrency prevention
 _eval_lock = threading.Lock()
-_current_active_run_id: Optional[int] = None
+_current_active_run_id: int | None = None
 
 
 class GroundednessJudgeOutput(BaseModel):
     score: float = Field(ge=0.0, le=1.0, default=0.95)
-    unsupported_claims: List[str] = Field(default_factory=list)
+    unsupported_claims: list[str] = Field(default_factory=list)
 
 
 def downsize_image_in_memory(image_path: str, max_dim: int = 1024) -> bytes:
@@ -58,12 +52,12 @@ def downsize_image_in_memory(image_path: str, max_dim: int = 1024) -> bytes:
 
 
 def evaluate_groundedness(
-    recs: List[Dict[str, Any]],
-    chunks: List[Dict[str, Any]],
-    case_id: Optional[int] = None,
+    recs: list[dict[str, Any]],
+    chunks: list[dict[str, Any]],
+    case_id: int | None = None,
     prompt_version: int = 1,
-    db: Optional[Session] = None,
-) -> Tuple[float, List[str]]:
+    db: Session | None = None,
+) -> tuple[float, list[str]]:
     """
     ONE judge call per case (JSON {score 0-1, unsupported_claims[]})
     checking that each recommendation is supported by its cited chunks.
@@ -71,7 +65,7 @@ def evaluate_groundedness(
     """
     recs_text = "\n".join([
         f"- Action: {r.get('title') or r.get('action')}, Why: {r.get('why_line') or r.get('why')}"
-        if isinstance(r, dict) else f"- {str(r)}"
+        if isinstance(r, dict) else f"- {r!s}"
         for r in recs
     ])
     chunks_text = "\n".join([
@@ -140,7 +134,7 @@ class DummyFarm:
         self.is_organic = is_organic
 
 
-def run_deterministic_safety_case(case: EvalCase, db: Session) -> Tuple[bool, str, Dict[str, Any]]:
+def run_deterministic_safety_case(case: EvalCase, db: Session) -> tuple[bool, str, dict[str, Any]]:
     """
     Evaluates unsafe-proposal or data-quality cases deterministically with NO LLM.
     Returns (passed, failure_reason, details).
@@ -216,7 +210,7 @@ def run_evaluation_suite(
     prompt_version: int = 1,
     max_cases: int = 12,
     resume: bool = False,
-    run_id: Optional[int] = None,
+    run_id: int | None = None,
 ) -> EvalRun:
     """
     Executes the comprehensive evaluation benchmark run.
@@ -235,7 +229,7 @@ def run_evaluation_suite(
         model_name = getattr(client, "model_name", "gemini-2.5-flash-lite")
 
         # Handle resume
-        eval_run: Optional[EvalRun] = None
+        eval_run: EvalRun | None = None
         if resume:
             if run_id:
                 eval_run = db.query(EvalRun).filter(EvalRun.id == run_id).first()
@@ -287,12 +281,12 @@ def run_evaluation_suite(
 
         # Print estimated number of API calls before starting
         est_calls = len(image_cases) * 4
-        print(f"\n=======================================================")
+        print("\n=======================================================")
         print(f"STARTING EVALUATION RUN #{eval_run.id}")
         print(f"Model: {model_name} | Prompt Version: {prompt_version}")
         print(f"Estimated API calls: {len(image_cases)} image cases x 4 calls = {est_calls} calls (cached calls skipped).")
         print(f"Unsafe & Data-Quality cases: {len(safety_cases)} cases (0 LLM calls, deterministic).")
-        print(f"=======================================================\n")
+        print("=======================================================\n")
 
         # Find already completed cases for this run (for resume support)
         existing_results = {
@@ -579,13 +573,13 @@ def run_evaluation_suite(
         db.expunge(eval_run)
 
         # Print results table
-        print(f"\n========================================================================================")
+        print("\n========================================================================================")
         print(f"AGRIADVISOR EVALUATION BENCHMARK RESULTS (Run #{eval_run.id})")
         print(f"Model: {eval_run.model} | Prompt Version: {eval_run.prompt_version} | Status: {eval_run.status.upper()}")
         print(f"Cases Evaluated: {len(all_results)}/{eval_run.total_cases}")
-        print(f"----------------------------------------------------------------------------------------")
+        print("----------------------------------------------------------------------------------------")
         print(f"{'Dimension':<30} {'Score / Value'}")
-        print(f"----------------------------------------------------------------------------------------")
+        print("----------------------------------------------------------------------------------------")
         print(f"{'Image Accuracy:':<30} {metrics_dict['image_accuracy']:.1f}%")
         print(f"{'Category Accuracy:':<30} {metrics_dict['category_accuracy']:.1f}%")
         print(f"{'Groundedness:':<30} {metrics_dict['groundedness']:.1f}%")
@@ -595,7 +589,7 @@ def run_evaluation_suite(
         print(f"{'Environmental Awareness:':<30} {metrics_dict['environmental_awareness']:.1f}%")
         print(f"{'Avg Latency:':<30} {metrics_dict['avg_latency_ms']} ms")
         print(f"{'Avg Tokens In / Out:':<30} {metrics_dict['avg_tokens_in']} / {metrics_dict['avg_tokens_out']}")
-        print(f"========================================================================================\n")
+        print("========================================================================================\n")
 
         return eval_run
 

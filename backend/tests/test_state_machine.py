@@ -1,7 +1,7 @@
 import pytest
+from app.models.models import AuditLog, Case
+from app.services.case_state import CaseState, CaseStateMachine
 from fastapi import HTTPException
-from app.models.models import Case, AuditLog
-from app.services.case_state import CaseStateMachine, CaseState
 
 
 def create_sample_case(db, farm, user, status=CaseState.DRAFT):

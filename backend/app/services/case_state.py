@@ -10,10 +10,10 @@ Rejects illegal transitions with HTTP 409 Conflict.
 """
 
 import datetime
-from typing import Optional, Set, Dict
+
+from app.models.models import AuditLog, Case
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.models.models import Case, AuditLog
 
 
 class CaseState:
@@ -30,7 +30,7 @@ class CaseState:
 
 
 # Allowed state transitions mapping: current_state -> set of allowed next_states
-ALLOWED_TRANSITIONS: Dict[str, Set[str]] = {
+ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     CaseState.DRAFT: {CaseState.ANALYZING, CaseState.BLOCKED},
     CaseState.ANALYZING: {CaseState.ANALYZED, CaseState.BLOCKED},
     CaseState.ANALYZED: {CaseState.PENDING_REVIEW, CaseState.BLOCKED},
@@ -61,9 +61,9 @@ class CaseStateMachine:
         db: Session,
         case: Case,
         next_state: str,
-        user_id: Optional[int] = None,
+        user_id: int | None = None,
         action: str = "STATE_TRANSITION",
-        details: Optional[str] = None,
+        details: str | None = None,
     ) -> Case:
         """
         Transitions case to next_state if valid.

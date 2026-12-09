@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Dict, Any, Optional
+from typing import Any
 
 
 class ImageAnalyzer(ABC):
@@ -9,16 +9,15 @@ class ImageAnalyzer(ABC):
         file_path: str,
         crop: str,
         growth_stage: str,
-        case_id: Optional[int] = None,
-        field_id: Optional[Any] = None,
-        farmer_description: Optional[str] = None,
-        db: Optional[Any] = None,
+        case_id: int | None = None,
+        field_id: Any | None = None,
+        farmer_description: str | None = None,
+        db: Any | None = None,
         **kwargs: Any,
     ) -> Any:
         """
         Analyzes field imagery and returns visual observations with confidence scores.
         """
-        pass
 
 
 class Recommender(ABC):
@@ -27,33 +26,31 @@ class Recommender(ABC):
         self,
         crop: str,
         growth_stage: str,
-        observations: List[Dict[str, Any]],
-        soil_data: Dict[str, Any],
-        weather_data: Dict[str, Any],
-        case_id: Optional[int] = None,
-        farmer_description: Optional[str] = None,
-        farmer_language: Optional[str] = "en",
-        field_profile: Optional[Dict[str, Any]] = None,
-        retriever: Optional[Any] = None,
-        db: Optional[Any] = None,
-        sensor_summary: Optional[Dict[str, Any]] = None,
-        interpretation: Optional[List[Dict[str, Any]]] = None,
-        sensor_facts: Optional[str] = None,
+        observations: list[dict[str, Any]],
+        soil_data: dict[str, Any],
+        weather_data: dict[str, Any],
+        case_id: int | None = None,
+        farmer_description: str | None = None,
+        farmer_language: str | None = "en",
+        field_profile: dict[str, Any] | None = None,
+        retriever: Any | None = None,
+        db: Any | None = None,
+        sensor_summary: dict[str, Any] | None = None,
+        interpretation: list[dict[str, Any]] | None = None,
+        sensor_facts: str | None = None,
         **kwargs: Any,
     ) -> Any:
         """
         Generates candidate agronomic recommendations ranked with confidence and citations.
         """
-        pass
 
 
 class Retriever(ABC):
     @abstractmethod
-    def retrieve_guidance(self, query: str, top_k: int = 4, **kwargs: Any) -> List[Dict[str, Any]]:
+    def retrieve_guidance(self, query: str, top_k: int = 4, **kwargs: Any) -> list[dict[str, Any]]:
         """
         Retrieves grounded agronomic extension documents.
         """
-        pass
 
 
 class Translator(ABC):
@@ -62,7 +59,6 @@ class Translator(ABC):
         """
         Translates guidance text to target language (e.g. 'hi', 'kn').
         """
-        pass
 
 
 class TTS(ABC):
@@ -71,7 +67,6 @@ class TTS(ABC):
         """
         Synthesizes plain-language report audio, returning an audio stream URL.
         """
-        pass
 
     def generate_audio_url(self, text: str, lang: str = "en", **kwargs: Any) -> str:
         """

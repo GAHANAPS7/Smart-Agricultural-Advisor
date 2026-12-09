@@ -1,13 +1,12 @@
 import datetime
 import logging
 import re
-from typing import List, Dict, Any, Optional
+from typing import Any
+
+from app.models.models import Case, Recommendation, Report, User
+from app.services.ai.gemini_client import get_gemini_client
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-
-from app.core.config import settings
-from app.models.models import Case, Report, GuardrailResult, Recommendation, User
-from app.services.ai.gemini_client import get_gemini_client
 
 logger = logging.getLogger("agriadvisor.report_builder")
 
@@ -19,8 +18,8 @@ class NextStepItemSchema(BaseModel):
 
 class FarmerReportGenerationSchema(BaseModel):
     what_is_happening: str = Field(description="Explanation of crop status in plain words, maximum 60 words")
-    next_steps: List[NextStepItemSchema] = Field(description="Up to 4 numbered next steps in simple words")
-    warnings: List[str] = Field(description="Up to 3 risk or safety warnings rewritten in simple words")
+    next_steps: list[NextStepItemSchema] = Field(description="Up to 4 numbered next steps in simple words")
+    warnings: list[str] = Field(description="Up to 3 risk or safety warnings rewritten in simple words")
 
 
 FORBIDDEN_WORDS = [
@@ -107,11 +106,11 @@ def get_plain_sensor_words(case: Case) -> str:
 
 def build_mock_report_body(
     case: Case,
-    approved_recs: List[Recommendation],
-    guardrail_warnings: List[str],
+    approved_recs: list[Recommendation],
+    guardrail_warnings: list[str],
     reviewer_name: str,
     reviewed_at: str,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Generates a high-quality template-based report for mock mode."""
     plain_readings = get_plain_sensor_words(case)
     what_happening = (
@@ -161,8 +160,8 @@ def build_mock_report_body(
 def build_farmer_guidance_report(
     db: Session,
     case: Case,
-    reviewer: Optional[User] = None,
-    reviewed_at_dt: Optional[datetime.datetime] = None,
+    reviewer: User | None = None,
+    reviewed_at_dt: datetime.datetime | None = None,
 ) -> Report:
     """
     Builds the English farmer guidance report and persists it to the database.
@@ -177,7 +176,7 @@ def build_farmer_guidance_report(
         if reviewer
         else (case.assigned_agronomist.full_name or case.assigned_agronomist.username if case.assigned_agronomist else "Certified Agronomist")
     )
-    dt = reviewed_at_dt or datetime.datetime.now(datetime.timezone.utc)
+    dt = reviewed_at_dt or datetime.datetime.now(datetime.UTC)
     reviewed_at_str = dt.isoformat()
 
     # Collect approved recommendations only

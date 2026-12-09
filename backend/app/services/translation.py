@@ -1,18 +1,18 @@
-import os
 import json
 import logging
-import yaml
-from typing import List, Dict, Any, Optional
+import os
+from typing import Any
 
+import yaml
 from app.core.config import settings
 from app.services.ai.gemini_client import get_gemini_client
 
 logger = logging.getLogger("agriadvisor.translation")
 
-_GLOSSARY_CACHE: Optional[Dict[str, Any]] = None
+_GLOSSARY_CACHE: dict[str, Any] | None = None
 
 
-def load_glossary() -> List[Dict[str, str]]:
+def load_glossary() -> list[dict[str, str]]:
     """Loads agricultural glossary from data/glossary.yaml."""
     global _GLOSSARY_CACHE
     if _GLOSSARY_CACHE is not None:
@@ -54,7 +54,7 @@ def format_glossary_for_prompt(target_lang: str) -> str:
     return "Agricultural Glossary (use these exact terms where applicable):\n" + "\n".join(lines)
 
 
-def batch_translate_texts(texts: List[str], target_lang: str) -> List[str]:
+def batch_translate_texts(texts: list[str], target_lang: str) -> list[str]:
     """
     Translates a list of texts in ONE batched LLM call with agricultural glossary injection.
     In mock mode, returns texts prefixed with '[hi] ' or '[kn] '.
@@ -98,7 +98,7 @@ def batch_translate_texts(texts: List[str], target_lang: str) -> List[str]:
         return [f"[{target_lang}] {t}" for t in texts]
 
 
-def translate_report_body(body_json: Dict[str, Any], target_lang: str) -> Dict[str, Any]:
+def translate_report_body(body_json: dict[str, Any], target_lang: str) -> dict[str, Any]:
     """
     Translates an entire report body in ONE single batched call.
     body_json: {what_is_happening, next_steps: [{title, detail}], warnings: [...], reviewed_by, reviewed_at}

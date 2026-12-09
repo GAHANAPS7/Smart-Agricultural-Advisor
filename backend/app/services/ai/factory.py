@@ -1,15 +1,21 @@
 from app.core.config import settings
-from app.services.ai.interfaces import ImageAnalyzer, Recommender, Retriever, Translator, TTS
+from app.services.ai.gemini_service import (
+    GeminiImageAnalyzer,
+    GeminiRecommender,
+)
+from app.services.ai.interfaces import (
+    TTS,
+    ImageAnalyzer,
+    Recommender,
+    Retriever,
+    Translator,
+)
 from app.services.ai.mock_service import (
     MockImageAnalyzer,
     MockRecommender,
     MockRetriever,
     MockTranslator,
     MockTTS,
-)
-from app.services.ai.gemini_service import (
-    GeminiImageAnalyzer,
-    GeminiRecommender,
 )
 
 

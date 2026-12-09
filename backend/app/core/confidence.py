@@ -10,7 +10,6 @@ Bands:
   - High Uncertainty:   final < 60%
 """
 
-from typing import Tuple
 
 
 def calculate_confidence(
@@ -81,7 +80,7 @@ def evaluate_confidence(
     model_confidence: float,
     retrieval_confidence: float,
     data_completeness: float
-) -> Tuple[float, str]:
+) -> tuple[float, str]:
     """
     Computes both the single % score and the uncertainty band.
     """

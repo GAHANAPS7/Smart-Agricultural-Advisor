@@ -6,10 +6,9 @@ Tests 15 built-in questions (5 en, 5 hi, 5 kn, including 3 romanized and 2 off-t
 Usage:
     python scripts/faq_probe.py
 """
+import json
 import os
 import sys
-import json
-from typing import List, Dict, Any, Optional
 
 # Ensure backend directory is in sys.path
 root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,9 +18,8 @@ if backend_dir not in sys.path:
 if root_dir not in sys.path:
     sys.path.insert(0, root_dir)
 
-from app.faq.safety import detect_script_language
 from app.faq.matcher import get_matcher
-
+from app.faq.safety import detect_script_language
 
 PROBE_QUESTIONS = [
     # English (5)
@@ -102,9 +100,7 @@ def main():
             if raw_decision in ("needs_ai", "suggested", "not_found"):
                 is_correct = True
         else:
-            if top_faq_id == expected:
-                is_correct = True
-            elif any(fid == expected for fid, _ in top_3):
+            if top_faq_id == expected or any(fid == expected for fid, _ in top_3):
                 is_correct = True
 
         if is_correct:

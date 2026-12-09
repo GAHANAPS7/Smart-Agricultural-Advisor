@@ -1,30 +1,29 @@
 import datetime
 import logging
-from typing import List, Optional, Set
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
+from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.models.models import Farm, Field, Case, User, WeatherAlert
+from app.models.models import Case, Farm, User, WeatherAlert
 from app.schemas.schemas import (
-    WeatherAlertRead,
-    AlertsListResponse,
     AlertJobSummary,
+    AlertsListResponse,
     FarmForecastResponse,
     ForecastDayItem,
+    WeatherAlertRead,
 )
-from app.api.deps import get_current_user
-from app.services.weather import get_forecast, get_farm_location, coarsen
 from app.services.alert_renderer import render_alert
 from app.services.alerts_engine import run_all_weather_alerts_job
+from app.services.weather import coarsen, get_farm_location, get_forecast
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.api.alerts")
 
 router = APIRouter(tags=["Alerts & Weather"])
 
 
-def get_user_accessible_farm_ids(db: Session, user: User) -> Optional[Set[int]]:
+def get_user_accessible_farm_ids(db: Session, user: User) -> set[int] | None:
     """
     Returns the set of farm IDs the user is authorized to view.
     Returns None for admin (unrestricted access).
@@ -33,7 +32,7 @@ def get_user_accessible_farm_ids(db: Session, user: User) -> Optional[Set[int]]:
         return None
 
     if user.role == "farmer":
-        farm_ids: Set[int] = set()
+        farm_ids: set[int] = set()
         user_name_lower = (user.full_name or "").strip().lower()
         user_login_lower = (user.username or "").strip().lower()
 
@@ -97,11 +96,11 @@ def _format_alert_read(alert: WeatherAlert, lang: str) -> WeatherAlertRead:
 
 @router.get("/alerts", response_model=AlertsListResponse)
 def list_alerts(
-    unread: Optional[bool] = Query(None, description="Filter by unread status"),
-    severity: Optional[str] = Query(None, description="Filter by severity: info, warning, high"),
-    farm: Optional[int] = Query(None, description="Filter by farm ID"),
-    farm_id: Optional[int] = Query(None, description="Alias for farm ID"),
-    source: Optional[str] = Query(None, description="Filter by source: weather or sensor"),
+    unread: bool | None = Query(None, description="Filter by unread status"),
+    severity: str | None = Query(None, description="Filter by severity: info, warning, high"),
+    farm: int | None = Query(None, description="Filter by farm ID"),
+    farm_id: int | None = Query(None, description="Alias for farm ID"),
+    source: str | None = Query(None, description="Filter by source: weather or sensor"),
     page: int = Query(1, ge=1, description="Page number"),
     limit: int = Query(20, ge=1, le=100, description="Items per page"),
     db: Session = Depends(get_db),

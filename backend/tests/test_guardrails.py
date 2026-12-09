@@ -1,6 +1,5 @@
-import pytest
-from app.models.models import Case, Recommendation, Farm, Field
 from app.guardrails.engine import GuardrailEngine
+from app.models.models import Case, Recommendation
 
 
 def create_case_with_rec(db, farm, user, rec_kwargs):

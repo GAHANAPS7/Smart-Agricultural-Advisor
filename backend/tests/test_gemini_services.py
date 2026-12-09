@@ -1,25 +1,29 @@
-import os
-import time
 import json
-import pytest
+import time
 from unittest.mock import MagicMock, patch
-from fastapi.testclient import TestClient
 
-from app.core.config import settings
-from app.models.models import User, Farm, Field, Case, CaseFile, SoilResult, Recommendation, LLMCall, GuardrailResult, PromptTemplate
-from app.services.case_state import CaseState
-from app.services.ai.gemini_client import GeminiClient, RateLimiter, QuotaExceededError, compute_cache_key, get_gemini_client
+import pytest
+from app.models.models import (
+    Case,
+    GuardrailResult,
+    LLMCall,
+    Recommendation,
+)
+from app.services.ai.gemini_client import (
+    GeminiClient,
+    QuotaExceededError,
+    RateLimiter,
+    get_gemini_client,
+)
 from app.services.ai.gemini_service import (
+    VALID_ISSUE_CATEGORIES,
     GeminiImageAnalyzer,
     GeminiRecommender,
-    ImageAnalysisResult,
-    RecommenderResult,
-    VALID_ISSUE_CATEGORIES,
 )
-from app.services.soil_parser import parse_soil_pdf, SoilDataOutput
 from app.services.ai.pipeline import run_case_pipeline
-from app.services.ai.prompts import get_active_prompt_template
-from app.core.confidence import calculate_confidence, get_uncertainty_band
+from app.services.case_state import CaseState
+from app.services.soil_parser import SoilDataOutput, parse_soil_pdf
+from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 

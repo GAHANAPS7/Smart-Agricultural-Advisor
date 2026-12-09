@@ -1,5 +1,4 @@
 from fastapi.testclient import TestClient
-from app.models.models import Case, Farm, Field
 
 
 def test_health_check(client: TestClient):

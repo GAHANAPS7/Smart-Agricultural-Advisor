@@ -1,7 +1,8 @@
 import os
-import yaml
-from typing import Dict, Any, List
 from collections import defaultdict
+from typing import Any
+
+import yaml
 
 TEMPLATES_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -23,7 +24,7 @@ ALL_RULES = [
 
 SUPPORTED_LANGUAGES = ["en", "hi", "kn"]
 
-_TEMPLATES_CACHE: Dict[str, Any] = {}
+_TEMPLATES_CACHE: dict[str, Any] = {}
 
 
 class SafeFormatter(defaultdict):
@@ -32,7 +33,7 @@ class SafeFormatter(defaultdict):
         return f"{{{key}}}"
 
 
-def load_templates() -> Dict[str, Any]:
+def load_templates() -> dict[str, Any]:
     """Loads alert templates from templates.yaml."""
     global _TEMPLATES_CACHE
     if not _TEMPLATES_CACHE:
@@ -52,7 +53,7 @@ def validate_all_alert_templates_exist() -> None:
     Raises ValueError if anything is missing.
     """
     templates = load_templates()
-    missing: List[str] = []
+    missing: list[str] = []
 
     for rule in ALL_RULES:
         rule_dict = templates.get(rule)
@@ -70,10 +71,10 @@ def validate_all_alert_templates_exist() -> None:
                     missing.append(f"{rule}.{lang} missing field '{field}'")
 
     if missing:
-        raise ValueError(f"Alert templates validation failed:\n" + "\n".join(missing))
+        raise ValueError("Alert templates validation failed:\n" + "\n".join(missing))
 
 
-def render_alert(rule: str, lang: str, params: Dict[str, Any]) -> Dict[str, str]:
+def render_alert(rule: str, lang: str, params: dict[str, Any]) -> dict[str, str]:
     """
     Renders title, message, and action for a given alert rule, language, and parameters.
     Falls back to 'en' if requested language is unsupported or missing.

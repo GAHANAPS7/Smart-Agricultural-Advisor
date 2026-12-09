@@ -10,10 +10,10 @@ Evaluates recommendations against active rules from the database:
 Saves all evaluation results to `guardrail_results`.
 """
 
-from typing import List, Tuple
-from sqlalchemy.orm import Session
-from app.models.models import Case, ChemicalRule, GuardrailResult, Farm
+
 from app.core.config import settings
+from app.models.models import Case, ChemicalRule, Farm, GuardrailResult
+from sqlalchemy.orm import Session
 
 
 class GuardrailEngine:
@@ -22,13 +22,13 @@ class GuardrailEngine:
         cls,
         db: Session,
         case: Case,
-    ) -> Tuple[bool, List[GuardrailResult]]:
+    ) -> tuple[bool, list[GuardrailResult]]:
         """
         Runs all active guardrail rules for the given case.
         Returns:
             (is_blocked: bool, results: List[GuardrailResult])
         """
-        results: List[GuardrailResult] = []
+        results: list[GuardrailResult] = []
         is_blocked = False
         farm: Farm = case.farm
 

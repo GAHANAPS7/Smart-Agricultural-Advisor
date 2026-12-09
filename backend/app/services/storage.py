@@ -1,8 +1,9 @@
 import os
 import shutil
 from abc import ABC, abstractmethod
-from fastapi import UploadFile
+
 from app.core.config import settings
+from fastapi import UploadFile
 
 
 class StorageService(ABC):
@@ -11,7 +12,6 @@ class StorageService(ABC):
         """
         Saves uploaded file and returns accessible URL or file path.
         """
-        pass
 
 
 class LocalStorageService(StorageService):

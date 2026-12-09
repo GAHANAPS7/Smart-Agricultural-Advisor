@@ -1,24 +1,20 @@
-import io
 import datetime
-import pytest
-from fastapi.testclient import TestClient
+import io
 
+import pytest
+from app.api.deps import get_db, get_firebase
 from app.main import app
 from app.models.models import (
-    User,
-    Farm,
-    Field,
-    Case,
     Assignment,
+    Case,
     Message,
-    MessageTranslation,
-    OutcomeFeedback,
     Notification,
+    User,
 )
-from app.services.case_state import CaseState, CaseStateMachine
-from app.services.assignment import assign_case, check_case_assignment_timeouts
 from app.services.ai.gemini_client import get_gemini_client
-from app.api.deps import get_db, get_firebase
+from app.services.assignment import assign_case, check_case_assignment_timeouts
+from app.services.case_state import CaseState
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

@@ -1,8 +1,8 @@
 from app.core.confidence import (
     calculate_confidence,
-    get_uncertainty_band,
-    evaluate_confidence,
     calculate_data_completeness,
+    evaluate_confidence,
+    get_uncertainty_band,
 )
 
 

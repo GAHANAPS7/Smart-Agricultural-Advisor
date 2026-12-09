@@ -11,42 +11,39 @@ Endpoints:
 
 import datetime
 import logging
-from typing import List, Optional, Set, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
+from app.api.deps import get_current_user, require_role
 from app.core.database import get_db
 from app.models.models import (
-    User,
     Case,
     Farm,
-    Field,
     Outbreak,
-    outbreak_cases,
+    User,
 )
 from app.schemas.schemas import (
-    OutbreakRead,
-    OutbreakDetailRead,
-    OutbreakCaseItem,
-    OutbreakFarmItem,
     AdminMapCaseItem,
     NearbyOutbreakAlert,
+    OutbreakCaseItem,
+    OutbreakDetailRead,
+    OutbreakFarmItem,
+    OutbreakRead,
 )
-from app.api.deps import require_role, get_current_user
 from app.services.outbreaks import haversine_distance
 from app.services.weather import get_farm_location
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.api.outbreaks")
 
 router = APIRouter(tags=["Outbreaks"])
 
 
-@router.get("/admin/outbreaks", response_model=List[OutbreakRead])
+@router.get("/admin/outbreaks", response_model=list[OutbreakRead])
 def list_outbreaks(
-    status: Optional[str] = Query(None, description="Filter by status: open or resolved"),
-    crop: Optional[str] = Query(None, description="Filter by crop"),
-    severity: Optional[str] = Query(None, description="Filter by severity: watch or alert"),
+    status: str | None = Query(None, description="Filter by status: open or resolved"),
+    crop: str | None = Query(None, description="Filter by crop"),
+    severity: str | None = Query(None, description="Filter by severity: watch or alert"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("admin", "agronomist")),
 ):
@@ -83,8 +80,8 @@ def get_outbreak_details(
             detail=f"Outbreak with ID {id} not found.",
         )
 
-    case_items: List[OutbreakCaseItem] = []
-    farm_map: Dict[int, OutbreakFarmItem] = {}
+    case_items: list[OutbreakCaseItem] = []
+    farm_map: dict[int, OutbreakFarmItem] = {}
 
     for c in outbreak.cases:
         farm = c.farm
@@ -170,11 +167,11 @@ def resolve_outbreak(
     return outbreak
 
 
-@router.get("/admin/map/cases", response_model=List[AdminMapCaseItem])
+@router.get("/admin/map/cases", response_model=list[AdminMapCaseItem])
 def get_map_cases(
-    crop: Optional[str] = Query(None, description="Filter cases by crop"),
-    issue: Optional[str] = Query(None, description="Filter cases by issue category"),
-    days: Optional[int] = Query(14, ge=1, le=365, description="Lookback window in days"),
+    crop: str | None = Query(None, description="Filter cases by crop"),
+    issue: str | None = Query(None, description="Filter cases by issue category"),
+    days: int | None = Query(14, ge=1, le=365, description="Lookback window in days"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("admin", "agronomist")),
 ):
@@ -200,7 +197,7 @@ def get_map_cases(
 
     cases = query.order_by(Case.created_at.desc()).all()
 
-    items: List[AdminMapCaseItem] = []
+    items: list[AdminMapCaseItem] = []
     for c in cases:
         lat, lng = None, None
         farm = c.farm
@@ -240,7 +237,7 @@ def get_map_cases(
     return items
 
 
-@router.get("/alerts/nearby", response_model=List[NearbyOutbreakAlert])
+@router.get("/alerts/nearby", response_model=list[NearbyOutbreakAlert])
 def get_nearby_outbreak_alerts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -255,7 +252,7 @@ def get_nearby_outbreak_alerts(
     if not open_outbreaks:
         return []
 
-    alerts: List[NearbyOutbreakAlert] = []
+    alerts: list[NearbyOutbreakAlert] = []
 
     if current_user.role == "admin":
         for o in open_outbreaks:
@@ -299,7 +296,7 @@ def get_nearby_outbreak_alerts(
                 farmer_farms.append(c.farm)
 
         # Collect farm locations
-        farmer_locations: List[Dict[str, float]] = []
+        farmer_locations: list[dict[str, float]] = []
         for f in farmer_farms:
             loc = get_farm_location(f)
             if loc:
@@ -322,7 +319,7 @@ def get_nearby_outbreak_alerts(
                 continue
 
             # Check distance to farmer's nearest farm/field
-            min_dist: Optional[float] = None
+            min_dist: float | None = None
             for loc in farmer_locations:
                 d = haversine_distance(o.center_lat, o.center_lng, loc["lat"], loc["lng"])
                 if min_dist is None or d < min_dist:

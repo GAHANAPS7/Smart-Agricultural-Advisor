@@ -4,8 +4,8 @@ Usage:
     python -m scripts.make_sensor_pdf --scenario healthy|n_deficiency|dry|fungal_risk|random --hours 48 --interval 60 --seed 1 --out FILE
 """
 import argparse
-import sys
 import os
+
 from app.sensors.generator import generate_sensor_pdf
 
 

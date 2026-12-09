@@ -1,34 +1,31 @@
-import io
 import datetime
+import io
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock
-from fastapi.testclient import TestClient
-
-import reportlab.lib.pagesizes as pagesizes
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib import colors
-
+from app.api.deps import get_db, get_firebase
+from app.core.confidence import calculate_data_completeness
+from app.guardrails.engine import GuardrailEngine
 from app.main import app
 from app.models.models import (
-    User,
+    Case,
     Farm,
     Field,
-    Case,
     SensorReport,
-    SensorReading,
+    User,
     WeatherSnapshot,
 )
-from app.services.case_state import CaseState
 from app.sensors.generator import generate_sensor_pdf
+from app.sensors.interpret import interpret_sensor_data
 from app.sensors.parser import parse_sensor_pdf
 from app.sensors.summary import compute_sensor_summary
-from app.sensors.interpret import interpret_sensor_data, load_sensor_thresholds
-from app.services.weather import fetch_open_meteo_weather, geocode_open_meteo, coarsen
-from app.guardrails.engine import GuardrailEngine
-from app.core.confidence import calculate_data_completeness
 from app.services.ai.mock_service import MockRecommender
-from app.api.deps import get_db, get_firebase
+from app.services.case_state import CaseState
+from app.services.weather import coarsen, fetch_open_meteo_weather
+from fastapi.testclient import TestClient
+from reportlab.lib import colors, pagesizes
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 
 @pytest.fixture
@@ -269,7 +266,7 @@ def test_parser_out_of_range_handling():
 # 5. SUMMARY STATS, TREND, AND STALE FLAG
 # ============================================================================
 def test_summary_stats_trend_and_stale_flag():
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
     readings = []
     # 24 readings with rising temperature and wet leaf wetness
     for i in range(24):

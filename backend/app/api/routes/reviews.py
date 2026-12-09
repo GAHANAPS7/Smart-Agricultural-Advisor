@@ -1,21 +1,20 @@
 import datetime
-from typing import List, Union
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
-from app.core.database import get_db
-from app.models.models import Case, Review, User, Recommendation, Message
-from app.schemas.schemas import CaseRead, ReviewDecisionIn, ReviewRead
 from app.api.deps import get_current_user, require_role
-from app.services.case_state import CaseStateMachine, CaseState
-from app.services.notifications import notify
+from app.core.database import get_db
+from app.models.models import Case, Message, Recommendation, Review, User
+from app.schemas.schemas import CaseRead, ReviewDecisionIn, ReviewRead
 from app.services.ai.gemini_client import get_gemini_client
+from app.services.case_state import CaseState, CaseStateMachine
+from app.services.notifications import notify
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 router = APIRouter(tags=["Agronomist Review"])
 
 
-def get_case_or_404(db: Session, case_id: Union[int, str]) -> Case:
+def get_case_or_404(db: Session, case_id: int | str) -> Case:
     if isinstance(case_id, int) or str(case_id).isdigit():
         case = db.query(Case).filter(Case.id == int(case_id)).first()
     else:
@@ -25,7 +24,7 @@ def get_case_or_404(db: Session, case_id: Union[int, str]) -> Case:
     return case
 
 
-@router.get("/review/queue", response_model=List[CaseRead])
+@router.get("/review/queue", response_model=list[CaseRead])
 def get_review_queue(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("agronomist", "admin")),
@@ -49,7 +48,7 @@ def get_review_queue(
 
 @router.post("/cases/{id}/review", response_model=ReviewRead, status_code=status.HTTP_201_CREATED)
 def submit_review(
-    id: Union[int, str],
+    id: int | str,
     review_in: ReviewDecisionIn,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -82,7 +81,7 @@ def submit_review(
         )
     if not case.assigned_agronomist_id:
         case.assigned_agronomist_id = current_user.id
-        case.assigned_at = datetime.datetime.now(datetime.timezone.utc)
+        case.assigned_at = datetime.datetime.now(datetime.UTC)
 
     decision = (review_in.decision or review_in.status or "").lower().strip()
     if not decision or decision not in ("approve", "approved", "approve_with_edits", "approved_with_edits", "reject", "rejected"):

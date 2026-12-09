@@ -1,34 +1,33 @@
-import io
 import csv
 import datetime
-from collections import defaultdict, Counter
-from typing import Optional, List, Dict, Any
+import io
+from collections import Counter, defaultdict
+from typing import Any
 
+from app.api.deps import require_role
+from app.core.database import get_db
+from app.faq.matcher import get_matcher
+from app.faq.safety import normalize_text
+from app.models.models import AuditLog, FAQEntry, FAQQuery, User
+from app.services.analytics import sanitize_csv_val
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
-from app.models.models import User, FAQEntry, FAQQuery, AuditLog
-from app.api.deps import require_role
-from app.faq.safety import normalize_text
-from app.faq.matcher import get_matcher
-from app.services.analytics import sanitize_csv_val
-
 router = APIRouter(tags=["admin_faq"])
 
 
 class FAQEditRequest(BaseModel):
-    category_id: Optional[str] = None
-    category_name: Optional[str] = None
-    q: Dict[str, str] = Field(..., description="Questions in en, hi, kn")
-    a: Dict[str, str] = Field(..., description="Answers in en, hi, kn")
-    paraphrases: Optional[Dict[str, List[str]]] = None
-    romanized: Optional[Dict[str, List[str]]] = None
-    keywords: Optional[Dict[str, List[str]]] = None
-    sort_order: Optional[int] = None
-    active: Optional[bool] = None
+    category_id: str | None = None
+    category_name: str | None = None
+    q: dict[str, str] = Field(..., description="Questions in en, hi, kn")
+    a: dict[str, str] = Field(..., description="Answers in en, hi, kn")
+    paraphrases: dict[str, list[str]] | None = None
+    romanized: dict[str, list[str]] | None = None
+    keywords: dict[str, list[str]] | None = None
+    sort_order: int | None = None
+    active: bool | None = None
 
 
 @router.get("/admin/faq")
@@ -222,7 +221,7 @@ def get_faq_insights(
     helpful_yes = sum(1 for q in helpful_voted if q.helpful is True)
     helpful_rate = round(helpful_yes / len(helpful_voted), 4) if helpful_voted else 0.0
 
-    by_language: Dict[str, int] = defaultdict(int)
+    by_language: dict[str, int] = defaultdict(int)
     for q in queries:
         by_language[q.detected_lang or "en"] += 1
 
@@ -243,7 +242,7 @@ def get_faq_insights(
 
     # Unanswered queries grouped by normalized question
     unanswered_queries = [q for q in queries if q.status in ("not_found", "suggested")]
-    unanswered_map: Dict[str, Dict[str, Any]] = {}
+    unanswered_map: dict[str, dict[str, Any]] = {}
     for q in unanswered_queries:
         norm = normalize_text(q.question)
         if not norm:

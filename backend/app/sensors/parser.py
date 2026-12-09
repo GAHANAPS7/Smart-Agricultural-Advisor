@@ -1,11 +1,11 @@
-import re
-import os
-import uuid
 import datetime
 import logging
-from typing import List, Dict, Any, Tuple, Optional
-import pymupdf  # PyMuPDF
+import os
+import re
+import uuid
+from typing import Any
 
+import pymupdf  # PyMuPDF
 from app.core.config import settings
 from app.sensors.generator import SIMULATED_RANGES
 
@@ -58,7 +58,7 @@ ALL_COLUMNS = [
 ]
 
 
-def parse_timestamp_str(s: str) -> Optional[datetime.datetime]:
+def parse_timestamp_str(s: str) -> datetime.datetime | None:
     if not s:
         return None
     s = s.strip()
@@ -82,12 +82,12 @@ def parse_timestamp_str(s: str) -> Optional[datetime.datetime]:
     return None
 
 
-def match_header_columns(header_row: List[str]) -> Tuple[Dict[str, int], List[str]]:
+def match_header_columns(header_row: list[str]) -> tuple[dict[str, int], list[str]]:
     """
     Matches header texts to canonical column names, supporting fuzzy/case-insensitive matching
     and arbitrary column ordering.
     """
-    col_mapping: Dict[str, int] = {}
+    col_mapping: dict[str, int] = {}
     matched_indices = set()
 
     for canonical_col, patterns in COLUMN_PATTERNS.items():
@@ -111,7 +111,7 @@ def match_header_columns(header_row: List[str]) -> Tuple[Dict[str, int], List[st
     return col_mapping, missing_cols
 
 
-def validate_and_clean_value(metric: str, raw_val: Any, row_idx: int, warnings: List[str]) -> Optional[float]:
+def validate_and_clean_value(metric: str, raw_val: Any, row_idx: int, warnings: list[str]) -> float | None:
     """
     Validates physical limits (nulled with warning if violated)
     and simulated ranges (kept with warning if violated).
@@ -152,16 +152,16 @@ def validate_and_clean_value(metric: str, raw_val: Any, row_idx: int, warnings: 
 
 def parse_sensor_pdf(
     pdf_bytes: bytes,
-    filename: Optional[str] = None,
+    filename: str | None = None,
     save_to_uploads: bool = True,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Deterministic-first sensor PDF parser:
     1. PyMuPDF page.find_tables()
     2. Regex over text lines
     3. Gemini LLM fallback (if AI_MODE=gemini and image-only)
     """
-    warnings: List[str] = []
+    warnings: list[str] = []
 
     # 1. Security & format checks
     if not pdf_bytes or not pdf_bytes.startswith(b"%PDF"):
@@ -201,15 +201,15 @@ def parse_sensor_pdf(
         device_label = kit_match.group(1).strip()
 
     parse_method = None
-    raw_rows: List[Dict[str, Any]] = []
-    missing_columns: List[str] = []
+    raw_rows: list[dict[str, Any]] = []
+    missing_columns: list[str] = []
 
     # ----------------------------------------------------
     # ATTEMPT 1: PyMuPDF find_tables()
     # ----------------------------------------------------
-    col_mapping: Optional[Dict[str, int]] = None
-    all_table_data_rows: List[List[str]] = []
-    metric_rows_data: Dict[str, Any] = {}
+    col_mapping: dict[str, int] | None = None
+    all_table_data_rows: list[list[str]] = []
+    metric_rows_data: dict[str, Any] = {}
 
     for page_idx, page in enumerate(doc):
         try:
@@ -237,7 +237,7 @@ def parse_sensor_pdf(
 
                 # If not a time-series table, check for metric-as-rows format
                 if col_mapping is None:
-                    table_metrics: Dict[str, Any] = {}
+                    table_metrics: dict[str, Any] = {}
                     for row in extracted:
                         cleaned = [str(c or "").strip() for c in row]
                         if not cleaned:
@@ -270,7 +270,7 @@ def parse_sensor_pdf(
     if col_mapping and all_table_data_rows:
         parse_method = "table"
         for row in all_table_data_rows:
-            row_dict: Dict[str, Any] = {}
+            row_dict: dict[str, Any] = {}
             for col_name, idx in col_mapping.items():
                 if idx < len(row):
                     row_dict[col_name] = row[idx]
@@ -322,7 +322,7 @@ def parse_sensor_pdf(
 
         if not raw_rows:
             # Key-value regex parsing fallback for text
-            kv_metrics: Dict[str, Any] = {}
+            kv_metrics: dict[str, Any] = {}
             for line in lines:
                 l_str = line.strip()
                 if not l_str:
@@ -380,7 +380,7 @@ def parse_sensor_pdf(
     # ----------------------------------------------------
     # VALIDATION & CLEANING PER ROW
     # ----------------------------------------------------
-    valid_readings: List[Dict[str, Any]] = []
+    valid_readings: list[dict[str, Any]] = []
     rows_dropped = 0
     total_input_rows = len(raw_rows)
 
@@ -399,7 +399,7 @@ def parse_sensor_pdf(
     if date_match:
         doc_dt = parse_timestamp_str(date_match.group(1))
     if not doc_dt:
-        doc_dt = datetime.datetime.now(datetime.timezone.utc).replace(second=0, microsecond=0)
+        doc_dt = datetime.datetime.now(datetime.UTC).replace(second=0, microsecond=0)
 
     for idx, row in enumerate(raw_rows, start=1):
         raw_ts = row.get("timestamp")
@@ -412,7 +412,7 @@ def parse_sensor_pdf(
             else:
                 parsed_dt = doc_dt
 
-        reading: Dict[str, Any] = {
+        reading: dict[str, Any] = {
             "measured_at": parsed_dt,
             "soil_moisture_pct": validate_and_clean_value("soil_moisture_pct", row.get("soil_moisture_pct"), idx, warnings),
             "n_mgkg": validate_and_clean_value("n_mgkg", row.get("n_mgkg"), idx, warnings),

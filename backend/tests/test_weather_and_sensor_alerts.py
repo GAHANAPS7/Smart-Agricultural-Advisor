@@ -1,27 +1,23 @@
 import datetime
-import pytest
-from unittest.mock import patch, MagicMock
-from fastapi.testclient import TestClient
-from sqlalchemy.orm import Session
+from unittest.mock import patch
 
-from app.models.models import Farm, Field, Case, User, WeatherAlert
-from app.services.weather import clear_weather_cache, get_farm_location, coarsen
+import pytest
+from app.models.models import Case, User, WeatherAlert
 from app.services.alert_renderer import (
-    validate_all_alert_templates_exist,
-    render_alert,
     ALL_RULES,
     SUPPORTED_LANGUAGES,
+    render_alert,
+    validate_all_alert_templates_exist,
 )
 from app.services.alerts_engine import (
-    evaluate_forecast_rules,
-    evaluate_sensor_rules,
-    check_farm_weather_alerts,
     check_case_sensor_alerts,
+    check_farm_weather_alerts,
+    evaluate_forecast_rules,
     run_all_weather_alerts_job,
-    get_farm_owner,
-    get_assigned_agronomists_for_farm,
 )
-
+from app.services.weather import clear_weather_cache
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 # =====================================================================
 # 1. Template Validation Tests (en, hi, kn for all rules)

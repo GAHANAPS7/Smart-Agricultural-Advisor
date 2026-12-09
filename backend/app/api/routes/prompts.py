@@ -1,36 +1,36 @@
+import datetime
+import logging
 import time
 import uuid
-import logging
-import datetime
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel, Field
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+from typing import Any
 
-from app.core.database import get_db, SessionLocal
-from app.models.models import PromptTemplate, User, EvalCase, EvalRun, LLMCall
-from app.schemas.schemas import PromptTemplateRead, PromptTemplateUpdate
 from app.api.deps import require_role
-from app.services.ai.prompts import get_active_prompt_template, DEFAULT_PROMPTS
+from app.core.database import SessionLocal, get_db
+from app.models.models import EvalCase, PromptTemplate, User
+from app.schemas.schemas import PromptTemplateRead, PromptTemplateUpdate
 from app.services.ai.gemini_client import get_gemini_client
+from app.services.ai.prompts import DEFAULT_PROMPTS, get_active_prompt_template
 from app.services.eval_runner import run_evaluation_suite
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.prompts")
 
 router = APIRouter(prefix="/prompts", tags=["Prompt Lab"], dependencies=[Depends(require_role("admin"))])
 
 # In-memory comparison jobs store
-_compare_jobs: Dict[str, Any] = {}
+_compare_jobs: dict[str, Any] = {}
 
 
 class PromptPreviewRequest(BaseModel):
-    variables: Optional[Dict[str, Any]] = None
-    sample_case_id: Optional[int] = None
-    model: Optional[str] = None
+    variables: dict[str, Any] | None = None
+    sample_case_id: int | None = None
+    model: str | None = None
     temperature: float = 0.2
     max_tokens: int = 2048
-    template: Optional[str] = None
+    template: str | None = None
 
 
 class PromptCompareRequest(BaseModel):
@@ -40,7 +40,7 @@ class PromptCompareRequest(BaseModel):
     max_cases: int = 6
 
 
-@router.get("", response_model=List[PromptTemplateRead])
+@router.get("", response_model=list[PromptTemplateRead])
 def list_prompts(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role("admin")),
@@ -54,7 +54,7 @@ def list_prompts(
     )
 
 
-@router.get("/{step}/versions", response_model=List[PromptTemplateRead])
+@router.get("/{step}/versions", response_model=list[PromptTemplateRead])
 def get_prompt_versions(
     step: str,
     db: Session = Depends(get_db),
@@ -128,7 +128,7 @@ def preview_prompt_execution(
             raw_template = default_meta.get("template", "Analyze the crop symptoms for {{crop_type}}.")
 
     # 2. Build variables
-    vars_dict: Dict[str, Any] = {
+    vars_dict: dict[str, Any] = {
         "crop_type": "Corn",
         "growth_stage": "V8",
         "field_id": "Field 12",
@@ -199,7 +199,6 @@ def preview_prompt_execution(
         output_data = mock_out
     else:
         # Real Gemini API call (bypassing cache)
-        from google.genai import types
         contents = [rendered_prompt]
         response = gemini._execute_with_retry(
             gemini._client.models.generate_content,

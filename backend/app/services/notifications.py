@@ -6,23 +6,23 @@ Handles in-app notification persistence and triggers channel dispatches
 and provider status tracking.
 """
 
-import re
-import time
-import smtplib
-import logging
 import html
-from email.mime.text import MIMEText
+import logging
+import re
+import smtplib
+import time
 from email.mime.multipart import MIMEMultipart
-from typing import Optional, Dict, Any
-import httpx
-from fastapi import BackgroundTasks
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+from email.mime.text import MIMEText
+from typing import Any
 
-from app.models.models import Notification, User
+import httpx
 from app.core.config import settings
 from app.core.database import SessionLocal
+from app.models.models import Notification, User
 from app.notifications.templates import render_template
+from fastapi import BackgroundTasks
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.notifications")
 
@@ -30,7 +30,7 @@ logger = logging.getLogger("agriadvisor.notifications")
 RETRY_DELAY_SECONDS = 5.0
 
 
-def normalize_phone(phone: Optional[str], default_country_code: str = "+91") -> Optional[str]:
+def normalize_phone(phone: str | None, default_country_code: str = "+91") -> str | None:
     """
     Normalizes a phone number to E.164 format.
     Adds default country code if missing.
@@ -151,7 +151,7 @@ def dispatch_channel(
     plain_body: str,
     html_body: str,
     event: str,
-    case_id: Optional[int],
+    case_id: int | None,
     db: Session,
 ) -> Notification:
     """
@@ -162,7 +162,7 @@ def dispatch_channel(
     channel_enabled = bool(prefs.get(channel, False if channel != "email" else True))
 
     status = "sent"
-    error_msg: Optional[str] = None
+    error_msg: str | None = None
     attempts = 0
 
     # 1. Check user preference opt-out
@@ -231,8 +231,8 @@ def dispatch_channel(
 def dispatch_external_channels_worker(
     user_id: int,
     event: str,
-    payload: Dict[str, Any],
-    case_id: Optional[int],
+    payload: dict[str, Any],
+    case_id: int | None,
 ) -> None:
     """Background worker that dispatches email, whatsapp, and sms for a user."""
     db = SessionLocal()
@@ -256,10 +256,10 @@ def dispatch_external_channels_worker(
 def notify(
     event: str,
     user: User,
-    payload: Dict[str, Any],
+    payload: dict[str, Any],
     db: Session,
-    case_id: Optional[int] = None,
-    background_tasks: Optional[BackgroundTasks] = None,
+    case_id: int | None = None,
+    background_tasks: BackgroundTasks | None = None,
 ) -> Notification:
     """
     Creates an in-app notification record and dispatches alerts to external channels.
@@ -314,9 +314,9 @@ def notify(
 def notify_agronomist_application_status(
     application: Any,
     action: str,
-    notes: Optional[str] = None,
-    db: Optional[Session] = None,
-) -> Dict[str, Any]:
+    notes: str | None = None,
+    db: Session | None = None,
+) -> dict[str, Any]:
     """
     Notifies the agronomist applicant of their application status (Accept / Hold / Reject)
     via Email and SMS. Also logs Notification records if a User row is linked.

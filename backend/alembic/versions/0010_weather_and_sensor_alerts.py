@@ -5,17 +5,17 @@ Revises: 0009_eval_suite_and_system_settings
 Create Date: 2026-10-21 17:50:00.000000
 
 """
-from typing import Sequence, Union
-from alembic import op
-import sqlalchemy as sa
-from sqlalchemy import inspect
+from collections.abc import Sequence
 
+import sqlalchemy as sa
+from alembic import op
+from sqlalchemy import inspect
 
 # revision identifiers, used by Alembic.
 revision: str = '0010_weather_and_sensor_alerts'
-down_revision: Union[str, None] = '0009_eval_suite_and_system_settings'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = '0009_eval_suite_and_system_settings'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

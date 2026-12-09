@@ -4,13 +4,14 @@ Translate FAQ database using Gemini and structured JSON output.
 Usage:
     python scripts/translate_faq.py [--langs hi,kn] [--only faq-007] [--resume] [--mock]
 """
+import argparse
+import json
 import os
 import re
 import sys
-import json
-import argparse
+from typing import Any
+
 import yaml
-from typing import List, Dict, Any, Optional
 from pydantic import BaseModel, Field
 
 # Ensure backend directory is in sys.path
@@ -22,31 +23,32 @@ if root_dir not in sys.path:
     sys.path.insert(0, root_dir)
 
 from app.core.config import settings
-from app.services.ai.gemini_client import get_gemini_client, QuotaExceededError
+from app.services.ai.gemini_client import QuotaExceededError, get_gemini_client
+
 
 # Structured response schemas
 class SingleFAQTranslation(BaseModel):
     id: str = Field(..., description="FAQ ID, e.g., faq-001")
     hi_question: str = Field("", description="Farmer-friendly Hindi question in Devanagari")
     hi_answer: str = Field("", description="Farmer-friendly Hindi answer in Devanagari")
-    hi_paraphrases: List[str] = Field(default_factory=list, description="4 Hindi paraphrases")
-    hi_romanized: List[str] = Field(default_factory=list, description="2 Romanized Hindi questions (Latin script)")
-    hi_keywords: List[str] = Field(default_factory=list, description="6 Hindi keywords")
+    hi_paraphrases: list[str] = Field(default_factory=list, description="4 Hindi paraphrases")
+    hi_romanized: list[str] = Field(default_factory=list, description="2 Romanized Hindi questions (Latin script)")
+    hi_keywords: list[str] = Field(default_factory=list, description="6 Hindi keywords")
     kn_question: str = Field("", description="Farmer-friendly Kannada question in Kannada script")
     kn_answer: str = Field("", description="Farmer-friendly Kannada answer in Kannada script")
-    kn_paraphrases: List[str] = Field(default_factory=list, description="4 Kannada paraphrases")
-    kn_romanized: List[str] = Field(default_factory=list, description="2 Romanized Kannada questions (Latin script)")
-    kn_keywords: List[str] = Field(default_factory=list, description="6 Kannada keywords")
-    en_paraphrases: List[str] = Field(default_factory=list, description="5 English paraphrases")
-    en_keywords: List[str] = Field(default_factory=list, description="6 English keywords")
+    kn_paraphrases: list[str] = Field(default_factory=list, description="4 Kannada paraphrases")
+    kn_romanized: list[str] = Field(default_factory=list, description="2 Romanized Kannada questions (Latin script)")
+    kn_keywords: list[str] = Field(default_factory=list, description="6 Kannada keywords")
+    en_paraphrases: list[str] = Field(default_factory=list, description="5 English paraphrases")
+    en_keywords: list[str] = Field(default_factory=list, description="6 English keywords")
 
 FAQTranslationOutput = SingleFAQTranslation
 
 class BatchFAQTranslationResponse(BaseModel):
-    items: List[SingleFAQTranslation]
+    items: list[SingleFAQTranslation]
 
 
-def load_glossary() -> Dict[str, Any]:
+def load_glossary() -> dict[str, Any]:
     candidates = [
         os.path.join(root_dir, "data", "glossary.yaml"),
         os.path.join(backend_dir, "data", "glossary.yaml"),
@@ -68,7 +70,7 @@ def find_faq_json_paths():
     ]
 
 
-def save_faqs(faqs: List[Dict[str, Any]]):
+def save_faqs(faqs: list[dict[str, Any]]):
     paths = find_faq_json_paths()
     for p in paths:
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -79,7 +81,7 @@ def save_faqs(faqs: List[Dict[str, Any]]):
 devanagari_digits = {"0":"०","1":"१","2":"२","3":"३","4":"४","5":"५","6":"६","7":"७","8":"८","9":"९"}
 kannada_digits = {"0":"೦","1":"೧","2":"೨","3":"೩","4":"೪","5":"೫","6":"೬","7":"೭","8":"೮","9":"೯"}
 
-def digits_present(digits: List[str], text: str, native_map: Dict[str, str]) -> bool:
+def digits_present(digits: list[str], text: str, native_map: dict[str, str]) -> bool:
     for d in digits:
         native_d = "".join(native_map.get(c, c) for c in d)
         if d not in text and native_d not in text:
@@ -87,7 +89,7 @@ def digits_present(digits: List[str], text: str, native_map: Dict[str, str]) -> 
     return True
 
 
-def validate_item(en_faq: Dict[str, Any], trans: SingleFAQTranslation, langs: List[str]) -> List[str]:
+def validate_item(en_faq: dict[str, Any], trans: SingleFAQTranslation, langs: list[str]) -> list[str]:
     errors = []
     en_ans = en_faq.get("a", {}).get("en", "")
     en_digits = re.findall(r"\d+", en_ans)
@@ -138,7 +140,7 @@ def validate_item(en_faq: Dict[str, Any], trans: SingleFAQTranslation, langs: Li
 validate_translation = validate_item
 
 
-MOCK_FAQ_TRANSLATIONS: Dict[str, Dict[str, Any]] = {
+MOCK_FAQ_TRANSLATIONS: dict[str, dict[str, Any]] = {
     "faq-001": {
         "hi_q": "एग्रीएडवाइजर क्या है?",
         "hi_a": "[hi] AgriAdvisor किसानों के लिए एक AI आधारित निर्णय सहायता मंच है।\n- फसल स्वास्थ्य और पोषक तत्वों की कमी के लिए AI मार्गदर्शन।\n- 24 घंटे में कृषि विशेषज्ञों से संपर्क।\n- WhatsApp, SMS या डाउनलोड करने योग्य PDF रिपोर्ट द्वारा सलाह प्राप्त करें। (उत्तर)",
@@ -240,7 +242,7 @@ MOCK_FAQ_TRANSLATIONS: Dict[str, Dict[str, Any]] = {
 }
 
 
-def build_mock_translation(en_faq: Dict[str, Any]) -> SingleFAQTranslation:
+def build_mock_translation(en_faq: dict[str, Any]) -> SingleFAQTranslation:
     fid = en_faq["id"]
     q_en = en_faq["q"]["en"]
     a_en = en_faq["a"]["en"]
@@ -308,7 +310,7 @@ def build_mock_translation(en_faq: Dict[str, Any]) -> SingleFAQTranslation:
     )
 
 
-def translate_batch_llm(batch: List[Dict[str, Any]], langs: List[str], glossary: Dict[str, Any], gemini_client) -> List[SingleFAQTranslation]:
+def translate_batch_llm(batch: list[dict[str, Any]], langs: list[str], glossary: dict[str, Any], gemini_client) -> list[SingleFAQTranslation]:
     glossary_lines = []
     for item in glossary.get("terms", [])[:25]:
         en_t = item.get("en", "")
@@ -399,7 +401,7 @@ def main():
         sys.exit(1)
 
     with open(primary_json, "r", encoding="utf-8") as f:
-        faqs: List[Dict[str, Any]] = json.load(f)
+        faqs: list[dict[str, Any]] = json.load(f)
 
     glossary = load_glossary()
     gemini_client = get_gemini_client()
@@ -464,7 +466,7 @@ def main():
                 print("\n" + "!" * 60)
                 print("Gemini Quota Exceeded!")
                 print(f"Details: {qe}")
-                print(f"To resume when quota resets, run:")
+                print("To resume when quota resets, run:")
                 print(f"    python scripts/translate_faq.py --resume {'--only ' + args.only if args.only else ''}")
                 print("!" * 60 + "\n")
                 save_faqs(faqs)

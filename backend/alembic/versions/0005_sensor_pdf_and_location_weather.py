@@ -5,17 +5,17 @@ Revises: 0004_gemini_integration_and_rag_eval
 Create Date: 2026-10-19 12:00:00.000000
 
 """
-from typing import Sequence, Union
-from alembic import op
-import sqlalchemy as sa
-from sqlalchemy import inspect
+from collections.abc import Sequence
 
+import sqlalchemy as sa
+from alembic import op
+from sqlalchemy import inspect
 
 # revision identifiers, used by Alembic.
 revision: str = '0005_sensor_pdf_and_location_weather'
-down_revision: Union[str, None] = '0004_gemini_integration_and_rag_eval'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = '0004_gemini_integration_and_rag_eval'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

@@ -1,6 +1,7 @@
 import os
+from typing import Any
+
 import yaml
-from typing import List, Dict, Any, Optional
 
 THRESHOLDS_FILE = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
@@ -9,7 +10,7 @@ THRESHOLDS_FILE = os.path.join(
 )
 
 
-def load_sensor_thresholds() -> Dict[str, Any]:
+def load_sensor_thresholds() -> dict[str, Any]:
     """Loads agronomic thresholds from YAML."""
     if os.path.exists(THRESHOLDS_FILE):
         try:
@@ -59,9 +60,9 @@ def load_sensor_thresholds() -> Dict[str, Any]:
 
 
 def interpret_sensor_data(
-    sensor_summary: Dict[str, Any],
-    crop: Optional[str] = "corn",
-) -> List[Dict[str, Any]]:
+    sensor_summary: dict[str, Any],
+    crop: str | None = "corn",
+) -> list[dict[str, Any]]:
     """
     Evaluates sensor summary against crop thresholds and rules.
     Returns list of items: {key, status, severity, label_key}
@@ -74,7 +75,7 @@ def interpret_sensor_data(
 
     latest = sensor_summary.get("latest") or sensor_summary.get("latest_values") or {}
     last_24h = sensor_summary.get("last_24h") or sensor_summary.get("stats_24h") or {}
-    results: List[Dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
 
     # 1. Soil Moisture
     moisture_val = latest.get("soil_moisture_pct")

@@ -1,9 +1,10 @@
+import hashlib
+import io
+import logging
 import os
 import re
-import io
-import hashlib
-import logging
-from typing import List, Dict, Any, Optional
+from typing import Any
+
 from app.core.config import settings
 
 logger = logging.getLogger("agriadvisor.report_tts")
@@ -11,10 +12,9 @@ logger = logging.getLogger("agriadvisor.report_tts")
 
 class TTSGenerationError(Exception):
     """Raised when gTTS synthesis fails or network is offline."""
-    pass
 
 
-def build_report_spoken_text(body_json: Dict[str, Any], lang: str = "en") -> str:
+def build_report_spoken_text(body_json: dict[str, Any], lang: str = "en") -> str:
     """Builds clean, natural text to be spoken by TTS from report body_json."""
     parts = []
     what = body_json.get("what_is_happening", "").strip()
@@ -56,7 +56,7 @@ def build_report_spoken_text(body_json: Dict[str, Any], lang: str = "en") -> str
     return " ".join(parts).strip()
 
 
-def chunk_text_for_tts(text: str, max_chars: int = 400) -> List[str]:
+def chunk_text_for_tts(text: str, max_chars: int = 400) -> list[str]:
     """
     Splits text into chunks of at most max_chars (default 400) on sentence boundaries.
     Handles English, Hindi (पूर्णविराम ।) and Kannada punctuation.
@@ -98,7 +98,7 @@ def chunk_text_for_tts(text: str, max_chars: int = 400) -> List[str]:
     return chunks
 
 
-def synthesize_report_audio(body_json: Dict[str, Any], lang: str = "en") -> str:
+def synthesize_report_audio(body_json: dict[str, Any], lang: str = "en") -> str:
     """
     Synthesizes MP3 audio using gTTS (en, hi, kn).
     - splits text into chunks of at most 400 chars on sentence boundaries
@@ -112,7 +112,7 @@ def synthesize_report_audio(body_json: Dict[str, Any], lang: str = "en") -> str:
         text = "Guidance report summary."
 
     target_lang = lang if lang in ("hi", "kn", "en") else "en"
-    cache_key = hashlib.sha256(f"{text}:{target_lang}".encode("utf-8")).hexdigest()
+    cache_key = hashlib.sha256(f"{text}:{target_lang}".encode()).hexdigest()
 
     upload_dir = settings.UPLOAD_DIR or "uploads"
     audio_dir = os.path.join(upload_dir, "audio")

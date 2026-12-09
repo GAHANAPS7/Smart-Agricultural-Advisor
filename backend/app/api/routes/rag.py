@@ -5,34 +5,32 @@ Strictly role-authorized: admin and agronomist for search/stats/chunks, admin fo
 Farmer role receives 403 Forbidden.
 """
 
-import os
 import csv
-import time
 import logging
+import time
 from collections import deque
 from pathlib import Path
-from typing import List, Optional, Dict, Any
+from typing import Any
 
-from fastapi import (
-    APIRouter,
-    Depends,
-    HTTPException,
-    UploadFile,
-    File,
-    Form,
-    Query,
-    BackgroundTasks,
-    status,
-)
-from sqlalchemy.orm import Session
-
-from app.core.config import settings
-from app.core.database import get_db, SessionLocal
-from app.models.models import User, RAGDocument
 from app.api.deps import require_role
+from app.core.config import settings
+from app.core.database import get_db
+from app.models.models import RAGDocument, User
 from app.rag.chroma import get_agronomy_collection
 from app.rag.chunker import format_citation
 from app.services.ai.factory import get_retriever
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.rag.api")
 
@@ -70,9 +68,9 @@ def run_background_ingest(filename: str):
 def search_rag(
     q: str = Query("", description="Agronomic search query"),
     k: int = Query(settings.RAG_TOP_K, ge=1, le=20, description="Top-k chunks to retrieve"),
-    source_type: Optional[str] = Query(None, description="Optional source type filter"),
+    source_type: str | None = Query(None, description="Optional source type filter"),
     current_user: User = Depends(require_role("admin", "agronomist")),
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     Search agronomy documents by semantic similarity.
     Accessible to admins and agronomists.
@@ -89,7 +87,7 @@ def search_rag(
 def get_rag_stats(
     current_user: User = Depends(require_role("admin", "agronomist")),
     db: Session = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     RAG system statistics:
     - total documents
@@ -162,7 +160,7 @@ def get_rag_stats(
 def get_rag_documents(
     current_user: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     Lists all indexed RAG documents with metadata. Admin only.
     """
@@ -189,7 +187,7 @@ def get_rag_documents(
 def get_rag_chunk(
     chunk_id: str,
     current_user: User = Depends(require_role("admin", "agronomist")),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Fetches a specific chunk by ID from ChromaDB.
     Returns chunk text, citation label, page number, and source document metadata.
@@ -237,12 +235,12 @@ async def upload_rag_document(
     file: UploadFile = File(...),
     title: str = Form(...),
     source_type: str = Form("extension_guide"),
-    year: Optional[int] = Form(None),
-    authors: Optional[str] = Form(None),
-    publisher: Optional[str] = Form(None),
+    year: int | None = Form(None),
+    authors: str | None = Form(None),
+    publisher: str | None = Form(None),
     current_user: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Uploads a new agronomy PDF document and queues it for ingestion.
     Validates PDF magic bytes and enforces 20 MB size limit.

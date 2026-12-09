@@ -1,6 +1,7 @@
 import logging
-from sqlalchemy.orm import Session
+
 from app.models.models import PromptTemplate
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.prompts")
 

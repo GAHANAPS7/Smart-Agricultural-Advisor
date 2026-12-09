@@ -1,13 +1,12 @@
 import math
-import re
 from collections import Counter, defaultdict
-from typing import List, Dict, Any, Tuple, Optional
+from typing import Any
 
 from app.core.config import settings
-from app.faq.safety import normalize_text, detect_script_language
+from app.faq.safety import normalize_text
 
 
-def extract_char_ngrams(text: str, min_n: int = 2, max_n: int = 4) -> List[str]:
+def extract_char_ngrams(text: str, min_n: int = 2, max_n: int = 4) -> list[str]:
     """
     Extracts character n-grams (lengths 2 to 4) with word boundary markers.
     """
@@ -36,11 +35,11 @@ class TFIDFMatcher:
     """
 
     def __init__(self):
-        self.faq_ids: List[str] = []
-        self.doc_faq_map: List[str] = []  # index to faq_id
-        self.doc_vectors: List[Dict[str, float]] = []  # normalized tf-idf vectors
-        self.idf: Dict[str, float] = {}
-        self.active_faq_data: Dict[str, Dict[str, Any]] = {}
+        self.faq_ids: list[str] = []
+        self.doc_faq_map: list[str] = []  # index to faq_id
+        self.doc_vectors: list[dict[str, float]] = []  # normalized tf-idf vectors
+        self.idf: dict[str, float] = {}
+        self.active_faq_data: dict[str, dict[str, Any]] = {}
 
     def build_from_db(self, db, force: bool = False):
         if force or not self.doc_vectors:
@@ -48,7 +47,7 @@ class TFIDFMatcher:
             entries = db.query(FAQEntry).filter(FAQEntry.active == True).all()
             self.rebuild_index(entries)
 
-    def rebuild_index(self, entries: List[Any]):
+    def rebuild_index(self, entries: list[Any]):
         """
         Rebuilds the in-memory index from a list of active FAQEntry OR dict objects.
         """
@@ -58,7 +57,7 @@ class TFIDFMatcher:
         self.idf = {}
         self.active_faq_data = {}
 
-        raw_docs: List[Tuple[str, List[str]]] = []  # (faq_id, tokens)
+        raw_docs: list[tuple[str, list[str]]] = []  # (faq_id, tokens)
         df_counter = Counter()
 
         for entry in entries:
@@ -151,7 +150,7 @@ class TFIDFMatcher:
             self.doc_faq_map.append(fid)
             self.doc_vectors.append(vec)
 
-    def match(self, question: str) -> Tuple[str, List[Tuple[str, float]], Optional[str]]:
+    def match(self, question: str) -> tuple[str, list[tuple[str, float]], str | None]:
         """
         Matches a question against all indexed FAQs.
         Returns:
@@ -182,7 +181,7 @@ class TFIDFMatcher:
             q_vec[t] /= q_norm
 
         # Cosine dot product against all document variants
-        faq_scores: Dict[str, float] = defaultdict(float)
+        faq_scores: dict[str, float] = defaultdict(float)
         for doc_idx, doc_vec in enumerate(self.doc_vectors):
             fid = self.doc_faq_map[doc_idx]
             # Dot product of sparse vectors
@@ -190,8 +189,7 @@ class TFIDFMatcher:
             for t, q_val in q_vec.items():
                 if t in doc_vec:
                     dot += q_val * doc_vec[t]
-            if dot > faq_scores[fid]:
-                faq_scores[fid] = dot
+            faq_scores[fid] = max(faq_scores[fid], dot)
 
         # Sort FAQs by best score descending
         ranked = sorted(faq_scores.items(), key=lambda x: x[1], reverse=True)

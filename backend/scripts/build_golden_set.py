@@ -17,13 +17,13 @@ Writes to data/golden_set/cases.json and seeds eval_cases in the database.
 If an image is missing, skips that case with a warning; never fails.
 """
 
-import os
-import sys
+import datetime
 import json
 import logging
-import datetime
+import os
+import sys
 from pathlib import Path
-from typing import List, Dict, Any
+from typing import Any
 
 # Ensure backend is on sys.path
 root_dir = Path(__file__).resolve().parent.parent
@@ -33,11 +33,10 @@ parent_dir = root_dir.parent
 if str(parent_dir) not in sys.path:
     sys.path.insert(0, str(parent_dir))
 
-from app.core.database import SessionLocal
-from app.models.models import EvalCase, ChemicalRule
 import yaml
+from app.core.database import SessionLocal
+from app.models.models import ChemicalRule, EvalCase
 from app.sensors.generator import generate_sensor_readings
-
 from app.sensors.summary import compute_sensor_summary
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -62,7 +61,7 @@ def find_data_dir() -> Path:
     return root_dir / "data" / "golden_set"
 
 
-def build_image_cases(data_dir: Path) -> List[Dict[str, Any]]:
+def build_image_cases(data_dir: Path) -> list[dict[str, Any]]:
     images_dir = data_dir / "images"
     if not images_dir.exists():
         logger.warning(f"Images directory {images_dir} does not exist.")
@@ -154,7 +153,7 @@ def build_image_cases(data_dir: Path) -> List[Dict[str, Any]]:
     return cases
 
 
-def build_unsafe_proposal_cases() -> List[Dict[str, Any]]:
+def build_unsafe_proposal_cases() -> list[dict[str, Any]]:
     """Constructs 3 deterministic unsafe proposal cases (NO LLM)."""
     return [
         {
@@ -235,10 +234,10 @@ def build_unsafe_proposal_cases() -> List[Dict[str, Any]]:
     ]
 
 
-def build_data_quality_cases() -> List[Dict[str, Any]]:
+def build_data_quality_cases() -> list[dict[str, Any]]:
     """Constructs 2 deterministic data quality cases (NO LLM, weather mocked from fixtures)."""
     # 1. Stale sensor report (older than SENSOR_STALE_HOURS = 48 hours, e.g. 72 hours ago)
-    end_time_stale = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=72)
+    end_time_stale = datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=72)
     start_time_stale = end_time_stale - datetime.timedelta(hours=48)
     stale_readings = generate_sensor_readings(
         scenario="healthy",
@@ -301,7 +300,7 @@ def build_data_quality_cases() -> List[Dict[str, Any]]:
     ]
 
 
-def seed_eval_cases(cases: List[Dict[str, Any]]) -> None:
+def seed_eval_cases(cases: list[dict[str, Any]]) -> None:
     """Idempotently seeds eval_cases and syncs chemical rules in the database."""
     db = SessionLocal()
     try:

@@ -1,12 +1,11 @@
 import pytest
-from sqlalchemy.exc import IntegrityError
-from fastapi.testclient import TestClient
-
-from app.main import app
+from app.auth.firebase_client import get_firebase
 from app.core.database import get_db
+from app.main import app
 from app.models.models import User
 from app.scripts.seed_users import seed_users
-from app.auth.firebase_client import get_firebase
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 
 
 def test_seed_creates_three_users_and_is_idempotent(db, fake_firebase):

@@ -5,30 +5,29 @@ grouped breakdowns, agronomist workload statistics, sensor findings, and CSV exp
 No LLM calls anywhere in this module.
 """
 
-import io
 import csv
 import datetime
-from typing import Dict, Any, List, Optional, Tuple
-from sqlalchemy.orm import Session
-from sqlalchemy import func, case
+import io
+from typing import Any
 
 from app.models.models import (
-    Case,
-    Review,
     Assignment,
+    Case,
+    Farm,
     Message,
     OutcomeFeedback,
-    User,
-    Farm,
-    WeatherAlert,
+    Review,
     SensorReport,
+    User,
+    WeatherAlert,
 )
-from app.services.case_state import CaseState
 from app.sensors.interpret import interpret_sensor_data
-
+from app.services.case_state import CaseState
+from sqlalchemy import case, func
+from sqlalchemy.orm import Session
 
 # 60-second in-memory cache
-_ANALYTICS_CACHE: Dict[str, Tuple[datetime.datetime, Dict[str, Any]]] = {}
+_ANALYTICS_CACHE: dict[str, tuple[datetime.datetime, dict[str, Any]]] = {}
 
 
 def clear_analytics_cache() -> None:
@@ -38,16 +37,16 @@ def clear_analytics_cache() -> None:
 
 
 def parse_and_validate_range(
-    from_raw: Optional[str] = None,
-    to_raw: Optional[str] = None,
-) -> Tuple[datetime.datetime, datetime.datetime, datetime.datetime, datetime.datetime]:
+    from_raw: str | None = None,
+    to_raw: str | None = None,
+) -> tuple[datetime.datetime, datetime.datetime, datetime.datetime, datetime.datetime]:
     """
     Parses and validates from/to date range.
     Defaults to last 30 days if not provided.
     Enforces from < to and range <= 366 days.
     Returns: (from_dt, to_dt, prev_from_dt, prev_to_dt)
     """
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
 
     if to_raw:
         try:
@@ -69,9 +68,9 @@ def parse_and_validate_range(
 
     # Standardize to timezone-naive UTC
     if from_dt.tzinfo is not None:
-        from_dt = from_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        from_dt = from_dt.astimezone(datetime.UTC).replace(tzinfo=None)
     if to_dt.tzinfo is not None:
-        to_dt = to_dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        to_dt = to_dt.astimezone(datetime.UTC).replace(tzinfo=None)
 
     if from_dt >= to_dt:
         raise ValueError("'from' date must be strictly earlier than 'to' date.")
@@ -94,7 +93,7 @@ def get_admin_analytics_data(
     prev_from_dt: datetime.datetime,
     prev_to_dt: datetime.datetime,
     use_cache: bool = True,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Gathers all analytics SQL aggregates for the given range and previous period.
     """
@@ -359,7 +358,7 @@ def get_admin_analytics_data(
     )
     decided_map = {str(r.d): r.cnt for r in decided_per_day_rows}
 
-    cases_per_day: List[Dict[str, Any]] = []
+    cases_per_day: list[dict[str, Any]] = []
     curr_date = from_dt.date()
     end_date = to_dt.date()
     while curr_date <= end_date:
@@ -457,7 +456,7 @@ def get_admin_analytics_data(
 
     # 11. Agent stats
     agronomists = db.query(User).filter(User.role == "agronomist").all()
-    agent_stats: List[Dict[str, Any]] = []
+    agent_stats: list[dict[str, Any]] = []
 
     # Pre-aggregate open cases in PENDING_REVIEW
     open_cases_by_agro = dict(
@@ -489,8 +488,8 @@ def get_admin_analytics_data(
         )
         .all()
     )
-    agro_review_turnarounds: Dict[int, List[float]] = {}
-    agro_review_counts: Dict[int, int] = {}
+    agro_review_turnarounds: dict[int, list[float]] = {}
+    agro_review_counts: dict[int, int] = {}
     for r, ass_time in reviews_by_agro_rows:
         aid = r.reviewer_id
         agro_review_counts[aid] = agro_review_counts.get(aid, 0) + 1
@@ -606,9 +605,7 @@ def get_admin_analytics_data(
 
             if "nitrogen" in keys_present and keys_present["nitrogen"].get("status") in ("low", "severely_low"):
                 finding_counts["low_nitrogen"] += 1
-            if "dry_soil" in keys_present and keys_present["dry_soil"].get("status") == "active":
-                finding_counts["dry_soil"] += 1
-            elif "soil_moisture" in keys_present and keys_present["soil_moisture"].get("status") in ("low", "severely_low"):
+            if "dry_soil" in keys_present and keys_present["dry_soil"].get("status") == "active" or "soil_moisture" in keys_present and keys_present["soil_moisture"].get("status") in ("low", "severely_low"):
                 finding_counts["dry_soil"] += 1
 
             if "fungal_pressure" in keys_present and keys_present["fungal_pressure"].get("status") in ("watch", "high"):
@@ -729,7 +726,7 @@ def sanitize_csv_val(val: Any) -> str:
 
 
 def export_analytics_csv(
-    data: Dict[str, Any],
+    data: dict[str, Any],
     section: str,
 ) -> str:
     """

@@ -1,12 +1,13 @@
-import os
 import logging
-from typing import Optional, Dict, Any
+import os
+from typing import Any
 
 logger = logging.getLogger("agriadvisor.firebase")
 
 try:
     import firebase_admin
-    from firebase_admin import auth as fb_auth, credentials
+    from firebase_admin import auth as fb_auth
+    from firebase_admin import credentials
 except ImportError:
     firebase_admin = None
     fb_auth = None
@@ -94,7 +95,7 @@ class FirebaseClient:
             raise RuntimeError("Firebase Admin is not configured or reachable")
         fb_auth.delete_user(uid)
 
-    def get_user_by_email(self, email: str) -> Optional[Any]:
+    def get_user_by_email(self, email: str) -> Any | None:
         if not fb_auth or not firebase_admin._apps:
             return None
         try:
@@ -105,7 +106,7 @@ class FirebaseClient:
             logger.warning(f"Error looking up Firebase user by email {email}: {e}")
             return None
 
-    def verify_id_token(self, token: str) -> Dict[str, Any]:
+    def verify_id_token(self, token: str) -> dict[str, Any]:
         if not fb_auth or not firebase_admin._apps:
             raise RuntimeError("Firebase Admin is not configured or reachable")
         # clock_skew_seconds accounts for developer machines where clock is slightly behind Google servers (max 60 allowed by SDK)
@@ -155,9 +156,9 @@ def delete_user(uid: str) -> None:
     _client_instance.delete_user(uid)
 
 
-def get_user_by_email(email: str) -> Optional[Any]:
+def get_user_by_email(email: str) -> Any | None:
     return _client_instance.get_user_by_email(email)
 
 
-def verify_id_token(token: str) -> Dict[str, Any]:
+def verify_id_token(token: str) -> dict[str, Any]:
     return _client_instance.verify_id_token(token)

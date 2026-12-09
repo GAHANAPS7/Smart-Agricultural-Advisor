@@ -1,22 +1,23 @@
 import datetime
+
+from app.core.database import Base
 from sqlalchemy import (
+    JSON,
+    Boolean,
     Column,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
     Integer,
     String,
-    Float,
-    Boolean,
-    DateTime,
-    Date,
-    ForeignKey,
-    Text,
-    JSON,
-    Index,
-    UniqueConstraint,
     Table,
+    Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import relationship
-from app.core.database import Base
 
 
 class User(Base):

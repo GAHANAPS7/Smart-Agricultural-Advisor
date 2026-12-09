@@ -1,34 +1,43 @@
-import os
-import io
-import re
-import time
-import html
-import shutil
-import hashlib
 import datetime
+import hashlib
+import os
+import re
 import subprocess
 import threading
-from typing import Optional, List, Dict, Any
+import time
+from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, status
+from app.api.deps import get_current_user
+from app.core.config import settings
+from app.core.database import get_db
+from app.faq.matcher import get_matcher
+from app.faq.router import route_faq_with_ai
+from app.faq.safety import (
+    check_safety_emergency,
+    detect_script_language,
+    normalize_text,
+)
+from app.models.models import FAQEntry, FAQQuery, User
+from app.services.ai.gemini_client import get_gemini_client
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-
-from app.core.config import settings
-from app.core.database import get_db, SessionLocal
-from app.models.models import User, FAQEntry, FAQQuery
-from app.api.deps import get_current_user
-from app.services.ai.gemini_client import get_gemini_client
-from app.faq.safety import check_safety_emergency, normalize_text, detect_script_language
-from app.faq.matcher import get_matcher
-from app.faq.router import route_faq_with_ai
 
 router = APIRouter(tags=["faq"])
 
 # Rate limiter state
 _rate_limit_lock = threading.Lock()
-_rate_limit_records: Dict[str, List[float]] = {}
+_rate_limit_records: dict[str, list[float]] = {}
 
 
 def check_faq_rate_limit(user_id: int, key: str, max_calls: int, window_sec: int, err_msg: str):
@@ -69,17 +78,17 @@ def ensure_matcher_ready(db: Session):
 # -----------------------------
 class FAQAskRequest(BaseModel):
     question: str = Field(..., max_length=300)
-    language: Optional[str] = None
+    language: str | None = None
 
 
 class FAQAskResponse(BaseModel):
     query_id: int
     status: str
     detected_lang: str
-    faq: Optional[Dict[str, Any]] = None
-    suggestions: List[Dict[str, Any]] = []
-    emergency_text: Optional[str] = None
-    method: Optional[str] = None
+    faq: dict[str, Any] | None = None
+    suggestions: list[dict[str, Any]] = []
+    emergency_text: str | None = None
+    method: str | None = None
     can_start_case: bool = False
 
 
@@ -87,7 +96,7 @@ class HelpfulVoteRequest(BaseModel):
     helpful: bool
 
 
-def format_faq_entry(entry: FAQEntry) -> Dict[str, Any]:
+def format_faq_entry(entry: FAQEntry) -> dict[str, Any]:
     data = entry.data if isinstance(entry.data, dict) else {}
     q_dict = data.get("q", {})
     a_dict = data.get("a", {})
@@ -113,7 +122,7 @@ def format_faq_entry(entry: FAQEntry) -> Dict[str, Any]:
     }
 
 
-def format_suggestion(entry: FAQEntry) -> Dict[str, Any]:
+def format_suggestion(entry: FAQEntry) -> dict[str, Any]:
     data = entry.data if isinstance(entry.data, dict) else {}
     q_dict = data.get("q", {})
     return {
@@ -364,7 +373,7 @@ def ask_faq(
 @router.post("/faq/transcribe")
 def transcribe_faq_audio(
     file: UploadFile = File(...),
-    language: Optional[str] = Form("en"),
+    language: str | None = Form("en"),
     current_user: User = Depends(get_current_user),
 ):
     """
@@ -457,8 +466,8 @@ def transcribe_faq_audio(
 
 @router.get("/faq")
 def list_faqs(
-    category: Optional[str] = Query(None),
-    q: Optional[str] = Query(None),
+    category: str | None = Query(None),
+    q: str | None = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -509,7 +518,7 @@ def get_faq_categories(
     Returns list of distinct FAQ categories with active counts.
     """
     entries = db.query(FAQEntry).filter(FAQEntry.active == True).all()
-    cat_counts: Dict[str, Dict[str, Any]] = {}
+    cat_counts: dict[str, dict[str, Any]] = {}
     for e in entries:
         cid = e.category_id or "General"
         if cid not in cat_counts:
@@ -544,7 +553,7 @@ def get_faq_audio(
     if not clean_text:
         clean_text = "No answer available."
 
-    cache_key = hashlib.sha256(f"{clean_text}:{target_lang}".encode("utf-8")).hexdigest()
+    cache_key = hashlib.sha256(f"{clean_text}:{target_lang}".encode()).hexdigest()
     audio_dir = os.path.join(settings.UPLOAD_DIR or "./uploads", "audio", "faq")
     os.makedirs(audio_dir, exist_ok=True)
     audio_file = os.path.join(audio_dir, f"{cache_key}.mp3")
@@ -575,7 +584,7 @@ def get_faq_audio(
                 "Content-Disposition": f"inline; filename=faq_{id}_{target_lang}.mp3",
             },
         )
-    except Exception as e:
+    except Exception:
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={"fallback": "browser"},

@@ -1,20 +1,24 @@
 import datetime
 from unittest.mock import MagicMock, patch
-import pytest
-from fastapi.testclient import TestClient
 
-from app.main import app
-from app.models.models import Case, User, Notification, OutcomeFeedback, Review, Farm, Field
-from app.services.case_state import CaseStateMachine, CaseState
-from app.services.notifications import (
-    notify,
-    normalize_phone,
-    sanitize_secrets,
-)
 import app.services.notifications as notif_module
-from app.notifications.templates import validate_all_templates_exist, render_template
-from app.services.feedback_reminders import check_and_send_feedback_reminders
+import pytest
 from app.core.config import settings
+from app.main import app
+from app.models.models import (
+    Case,
+    Notification,
+    OutcomeFeedback,
+    User,
+)
+from app.notifications.templates import render_template, validate_all_templates_exist
+from app.services.case_state import CaseState
+from app.services.feedback_reminders import check_and_send_feedback_reminders
+from app.services.notifications import (
+    normalize_phone,
+    notify,
+)
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture(autouse=True)

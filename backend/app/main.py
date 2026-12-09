@@ -1,34 +1,33 @@
-import os
 import logging
+import os
 from contextlib import asynccontextmanager
+
+from app.api.routes import (
+    admin,
+    admin_faq,
+    alerts,
+    auth,
+    cases,
+    dashboard,
+    eval,
+    faq,
+    farms,
+    guardrails,
+    models,
+    notifications,
+    outbreaks,
+    prompts,
+    rag,
+    reviews,
+)
+from app.core.config import settings
+from app.core.database import Base, SessionLocal, engine
+from app.scripts.seed import seed_database
+from app.services.assignment import check_case_assignment_timeouts
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-
-from app.core.config import settings
-from app.core.database import Base, engine, SessionLocal
-from app.api.routes import (
-    auth,
-    admin,
-    farms,
-    cases,
-    reviews,
-    prompts,
-    notifications,
-    eval,
-    dashboard,
-    rag,
-    models,
-    guardrails,
-    alerts,
-    outbreaks,
-    faq,
-    admin_faq,
-)
-from app.scripts.seed import seed_database
-
-from app.services.assignment import check_case_assignment_timeouts
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("agriadvisor.api")
@@ -42,8 +41,8 @@ async def lifespan(app: FastAPI):
     
     # Ensure alembic is stamped to latest schema
     try:
-        from alembic.config import Config
         from alembic import command
+        from alembic.config import Config
         alembic_ini = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "alembic.ini")
         if os.path.exists(alembic_ini):
             alembic_cfg = Config(alembic_ini)
@@ -107,6 +106,7 @@ async def lifespan(app: FastAPI):
 
         def weather_alerts_job():
             import asyncio
+
             from app.services.alerts_engine import run_all_weather_alerts_job
             job_db = SessionLocal()
             try:
@@ -139,6 +139,7 @@ async def lifespan(app: FastAPI):
             job_db = SessionLocal()
             try:
                 import datetime
+
                 from app.models.models import FAQQuery
                 cutoff = datetime.datetime.utcnow() - datetime.timedelta(days=180)
                 deleted = job_db.query(FAQQuery).filter(FAQQuery.created_at < cutoff).delete(synchronize_session=False)

@@ -4,10 +4,10 @@ Manual runner for AgriAdvisor AI Weather & Sensor Alerts.
 Usage:
     python scripts/run_weather_alerts.py [--force]
 """
-import sys
-import os
 import argparse
 import asyncio
+import os
+import sys
 
 backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if backend_dir not in sys.path:

@@ -19,47 +19,46 @@ Covers every entity type:
 - Safe idempotent loading and dependency-ordered reset
 """
 
-import os
-import random
 import datetime
 import logging
-from typing import Dict, Any, List, Optional
-from sqlalchemy.orm import Session
-from sqlalchemy import func
-from PIL import Image, ImageDraw
+import os
+import random
+from typing import Any
 
+from app.auth.firebase_client import get_firebase
 from app.core.config import settings
 from app.models.models import (
-    User,
-    Farm,
-    Field,
+    Assignment,
+    AuditLog,
     Case,
     CaseFile,
-    Observation,
-    SoilResult,
-    WeatherSnapshot,
-    Recommendation,
-    GuardrailResult,
-    Review,
-    Report,
-    Notification,
-    OutcomeFeedback,
-    PromptTemplate,
-    AuditLog,
-    LLMCall,
-    EvalRun,
     EvalCaseResult,
-    WeatherAlert,
-    Outbreak,
-    OutbreakNotified,
-    outbreak_cases,
-    Assignment,
+    EvalRun,
+    Farm,
+    Field,
+    GuardrailResult,
+    LLMCall,
     Message,
     MessageTranslation,
+    Notification,
+    Observation,
+    Outbreak,
+    OutbreakNotified,
+    OutcomeFeedback,
+    PromptTemplate,
+    Recommendation,
+    Report,
+    Review,
+    SoilResult,
+    User,
+    WeatherAlert,
+    WeatherSnapshot,
+    outbreak_cases,
 )
 from app.services.case_state import CaseState
 from app.services.outbreaks import detect_outbreaks
-from app.auth.firebase_client import get_firebase
+from PIL import Image, ImageDraw
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.demo_loader")
 
@@ -172,7 +171,7 @@ def _generate_demo_voice_note(index: int, text: str, lang: str) -> str:
     return f"/uploads/voice/{audio_filename}"
 
 
-def get_demo_status(db: Session) -> Dict[str, Any]:
+def get_demo_status(db: Session) -> dict[str, Any]:
     """Returns current demo status and counts of demo rows."""
     has_demo = db.query(User).filter(User.is_demo == True).count() > 0 or \
                db.query(Case).filter(Case.is_demo == True).count() > 0
@@ -194,12 +193,12 @@ def get_demo_status(db: Session) -> Dict[str, Any]:
     }
 
 
-def reset_demo_data(db: Session, no_firebase: bool = False) -> Dict[str, int]:
+def reset_demo_data(db: Session, no_firebase: bool = False) -> dict[str, int]:
     """
     Deletes all is_demo=True rows in strict dependency order,
     plus demo Firebase users, and returns deletion counts.
     """
-    deleted_counts: Dict[str, int] = {}
+    deleted_counts: dict[str, int] = {}
     fb = get_firebase()
 
     # 1. Collect demo IDs
@@ -277,7 +276,7 @@ def load_demo_data(
     db: Session,
     num_cases: int = 30,
     no_firebase: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Idempotent demo data generator seeding all required entities with deterministic seed.
     """
@@ -301,8 +300,8 @@ def load_demo_data(
     # -------------------------------------------------------------
     # 1. Create Demo Agronomists & Farmers
     # -------------------------------------------------------------
-    agronomists: List[User] = []
-    farmers: List[User] = []
+    agronomists: list[User] = []
+    farmers: list[User] = []
 
     for defn in AGRONOMIST_DEFS:
         existing = db.query(User).filter(User.username == defn["username"]).first()
@@ -400,8 +399,8 @@ def load_demo_data(
         {"name": "Malaprabha Agro", "op": farmers[4].full_name, "loc": "Belagavi, Karnataka", "lat": 15.820, "lng": 74.550, "crop": "Corn", "org": True, "ac": 22.0},
     ]
 
-    farms: List[Farm] = []
-    fields: List[Field] = []
+    farms: list[Farm] = []
+    fields: list[Field] = []
 
     for idx, cfg in enumerate(farm_configs):
         f = db.query(Farm).filter(Farm.name == cfg["name"]).first()
@@ -511,7 +510,7 @@ def load_demo_data(
         {"status": CaseState.BLOCKED, "crop": "Soybean", "issue": "weed", "farm_idx": 6, "agro": agro_avail, "days_ago": 19, "flag": "unregistered_tank_mix", "degraded": False},
     ]
 
-    created_cases: List[Case] = []
+    created_cases: list[Case] = []
 
     for i, plan in enumerate(status_plan[:num_cases]):
         c_num = f"DEMO-{1001 + i}"

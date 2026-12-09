@@ -1,14 +1,14 @@
 import datetime
 import logging
-from typing import Dict, Any
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+from typing import Any
 
-from app.core.database import get_db
-from app.models.models import Case, User, Review, OutcomeFeedback, Notification
-from app.services.case_state import CaseState
 from app.api.deps import get_current_user
+from app.core.database import get_db
+from app.models.models import Case, Notification, OutcomeFeedback, Review, User
+from app.services.case_state import CaseState
+from fastapi import APIRouter, Depends
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.dashboard")
 
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 def get_dashboard_summary(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Returns role-specific summary metrics:
       - farmer: open_cases, awaiting_review, latest_decision, unread_notifications

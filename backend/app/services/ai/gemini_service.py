@@ -1,14 +1,14 @@
-import os
 import logging
-from typing import List, Dict, Any, Optional, Union
+import os
+from typing import Any
+
+from app.core.confidence import calculate_confidence, get_uncertainty_band
+from app.core.config import settings
+from app.services.ai.gemini_client import get_gemini_client
+from app.services.ai.interfaces import ImageAnalyzer, Recommender, Retriever
+from app.services.ai.prompts import get_active_prompt_template
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-
-from app.core.config import settings
-from app.core.confidence import calculate_confidence, get_uncertainty_band
-from app.services.ai.interfaces import ImageAnalyzer, Recommender, Retriever
-from app.services.ai.gemini_client import get_gemini_client
-from app.services.ai.prompts import get_active_prompt_template
 
 logger = logging.getLogger("agriadvisor.gemini_service")
 
@@ -31,13 +31,13 @@ VALID_ISSUE_CATEGORIES = [
 class ImageObservation(BaseModel):
     text: str
     confidence: float = Field(ge=0.0, le=100.0)
-    note: Optional[str] = None
+    note: str | None = None
 
 
 class ImageAnalysisResult(BaseModel):
-    observations: List[ImageObservation]
+    observations: list[ImageObservation]
     uncertainty_level: str  # "High" | "Medium" | "Low"
-    image_quality_notes: Optional[str] = None
+    image_quality_notes: str | None = None
     issue_hint: str  # one of VALID_ISSUE_CATEGORIES
 
 
@@ -50,15 +50,15 @@ class CandidateRec(BaseModel):
     evidence: str
     assumptions: str
     model_confidence: float = Field(ge=0.0, le=100.0)
-    chunk_ids: List[Union[str, int]] = Field(default_factory=list)
+    chunk_ids: list[str | int] = Field(default_factory=list)
 
 
 class RecommenderResult(BaseModel):
     issue_label: str
     issue_category: str
-    crop_recommendations: List[CandidateRec]
-    fertilizer_recommendations: List[CandidateRec]
-    irrigation_recommendations: List[CandidateRec]
+    crop_recommendations: list[CandidateRec]
+    fertilizer_recommendations: list[CandidateRec]
+    irrigation_recommendations: list[CandidateRec]
 
 
 class GeminiImageAnalyzer(ImageAnalyzer):
@@ -67,11 +67,11 @@ class GeminiImageAnalyzer(ImageAnalyzer):
         file_path: str,
         crop: str,
         growth_stage: str,
-        case_id: Optional[int] = None,
-        field_id: Optional[Any] = None,
-        farmer_description: Optional[str] = None,
-        db: Optional[Session] = None,
-    ) -> Dict[str, Any]:
+        case_id: int | None = None,
+        field_id: Any | None = None,
+        farmer_description: str | None = None,
+        db: Session | None = None,
+    ) -> dict[str, Any]:
         """
         Analyzes crop imagery using Gemini structured JSON output.
         Runs only when the case has an image.
@@ -154,19 +154,19 @@ class GeminiRecommender(Recommender):
         self,
         crop: str,
         growth_stage: str,
-        observations: List[Dict[str, Any]],
-        soil_data: Dict[str, Any],
-        weather_data: Dict[str, Any],
-        case_id: Optional[int] = None,
-        farmer_description: Optional[str] = None,
-        farmer_language: Optional[str] = "en",
-        field_profile: Optional[Dict[str, Any]] = None,
-        retriever: Optional[Retriever] = None,
-        db: Optional[Session] = None,
-        sensor_summary: Optional[Dict[str, Any]] = None,
-        interpretation: Optional[List[Dict[str, Any]]] = None,
-        sensor_facts: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        observations: list[dict[str, Any]],
+        soil_data: dict[str, Any],
+        weather_data: dict[str, Any],
+        case_id: int | None = None,
+        farmer_description: str | None = None,
+        farmer_language: str | None = "en",
+        field_profile: dict[str, Any] | None = None,
+        retriever: Retriever | None = None,
+        db: Session | None = None,
+        sensor_summary: dict[str, Any] | None = None,
+        interpretation: list[dict[str, Any]] | None = None,
+        sensor_facts: str | None = None,
+    ) -> dict[str, Any]:
         """
         Synthesizes agronomic recommendations across Crop, Fertilizer, and Irrigation.
         Computes final confidence with data_completeness, sorts by final confidence,

@@ -4,11 +4,11 @@ Build FAQ database (data/faq.json) from English FAQ markdown (data/faq_en.md).
 Usage:
     python scripts/build_faq.py
 """
+import json
 import os
 import re
-import sys
-import json
 from collections import defaultdict
+
 
 def find_paths():
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

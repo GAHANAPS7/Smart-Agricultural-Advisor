@@ -1,10 +1,9 @@
 import logging
-from typing import List, Dict, Any, Tuple
-from pydantic import BaseModel, Field
+from typing import Any
 
-from app.core.config import settings
-from app.services.ai.gemini_client import get_gemini_client, QuotaExceededError
-from app.faq.safety import normalize_text, detect_script_language
+from app.faq.safety import detect_script_language, normalize_text
+from app.services.ai.gemini_client import QuotaExceededError, get_gemini_client
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger("agriadvisor.faq.router")
 
@@ -14,14 +13,14 @@ class AIRouterOutput(BaseModel):
     language: str = Field(default="en", description="Detected language: en, hi, or kn")
 
 
-_ROUTER_CACHE: Dict[str, Tuple[str, str]] = {}
+_ROUTER_CACHE: dict[str, tuple[str, str]] = {}
 
 
 def reset_router_cache():
     _ROUTER_CACHE.clear()
 
 
-def route_faq_with_ai(question: str, candidate_faqs: List[Dict[str, Any]]) -> Tuple[str, str]:
+def route_faq_with_ai(question: str, candidate_faqs: list[dict[str, Any]]) -> tuple[str, str]:
     """
     Calls Gemini to route question to the best candidate FAQ ID.
     Validates that returned id is in candidate_faqs; otherwise returns 'none'.
@@ -96,6 +95,6 @@ Instructions:
         return "none", detected_lang
 
 
-def route_faq_question(question: str, candidate_faqs: List[Dict[str, Any]], detected_lang: str = "en") -> Dict[str, str]:
+def route_faq_question(question: str, candidate_faqs: list[dict[str, Any]], detected_lang: str = "en") -> dict[str, str]:
     faq_id, lang = route_faq_with_ai(question, candidate_faqs)
     return {"faq_id": faq_id, "language": lang}

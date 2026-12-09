@@ -1,10 +1,10 @@
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.models import Farm, Field, User
-from app.schemas.schemas import FarmCreate, FarmUpdate, FarmRead, FieldCreate, FieldRead
-from app.api.deps import get_current_user
+from app.schemas.schemas import FarmCreate, FarmRead, FarmUpdate, FieldCreate, FieldRead
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/farms", tags=["Farms & Fields"], dependencies=[Depends(get_current_user)])
 
@@ -22,7 +22,7 @@ def create_farm(
     return farm
 
 
-@router.get("", response_model=List[FarmRead])
+@router.get("", response_model=list[FarmRead])
 def list_farms(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -74,7 +74,6 @@ def delete_farm(
         raise HTTPException(status_code=403, detail="Forbidden: You cannot delete this farm.")
     db.delete(farm)
     db.commit()
-    return None
 
 
 @router.post("/{id}/fields", response_model=FieldRead, status_code=status.HTTP_201_CREATED)
@@ -96,7 +95,7 @@ def add_field_to_farm(
     return new_field
 
 
-@router.get("/{id}/fields", response_model=List[FieldRead])
+@router.get("/{id}/fields", response_model=list[FieldRead])
 def list_farm_fields(
     id: int,
     db: Session = Depends(get_db),

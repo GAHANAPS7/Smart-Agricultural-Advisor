@@ -1,91 +1,91 @@
-import os
-import random
 import datetime
 import logging
-from typing import List, Optional, Union, Dict, Any
-from fastapi import (
-    APIRouter,
-    Depends,
-    HTTPException,
-    UploadFile,
-    File,
-    Form,
-    BackgroundTasks,
-    status,
-)
-from fastapi.responses import FileResponse, Response, JSONResponse
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+import os
+import random
+from typing import Any
 
+from app.api.deps import get_current_user
+from app.core.confidence import calculate_confidence, get_uncertainty_band
 from app.core.config import settings
-from app.core.database import get_db, SessionLocal
+from app.core.database import SessionLocal, get_db
+from app.guardrails.engine import GuardrailEngine
 from app.models.models import (
+    Assignment,
     Case,
+    CaseFile,
     Farm,
     Field,
-    CaseFile,
-    Observation,
-    SoilResult,
-    WeatherSnapshot,
-    Recommendation,
-    Report,
-    OutcomeFeedback,
-    User,
-    ChemicalRule,
-    Assignment,
     Message,
     MessageTranslation,
+    Observation,
+    OutcomeFeedback,
+    Recommendation,
+    Report,
     Review,
-    SensorReport,
     SensorReading,
+    SensorReport,
+    SoilResult,
+    User,
+    WeatherSnapshot,
 )
 from app.schemas.schemas import (
     CaseCreate,
-    CaseSubmit,
-    CaseRead,
     CaseFileRead,
-    SoilResultRead,
-    SoilPatch,
-    WeatherSnapshotRead,
+    CaseRead,
+    CaseSubmit,
+    FieldLocationUpdate,
+    GeocodePlaceRead,
+    MessageRead,
     ObservationRead,
+    OutcomeFeedbackRead,
+    OutcomeReportIn,
     RecommendationRead,
     ReportRead,
-    OutcomeFeedbackRead,
-    MessageRead,
-    FieldLocationUpdate,
     SensorLatestUpdate,
-    GeocodePlaceRead,
-    OutcomeReportIn,
+    SoilPatch,
+    SoilResultRead,
+    WeatherSnapshotRead,
 )
-from app.api.deps import get_current_user
-from app.services.case_state import CaseStateMachine, CaseState
-from app.services.storage import get_storage_service
-from app.services.weather import fetch_open_meteo_weather, geocode_open_meteo
+from app.sensors.generator import generate_sensor_pdf
+from app.sensors.interpret import interpret_sensor_data
+from app.sensors.parser import parse_sensor_pdf
+from app.sensors.summary import compute_sensor_summary
 from app.services.ai.factory import (
     get_image_analyzer,
     get_recommender,
-    get_translator,
-    get_tts,
     get_retriever,
 )
-from app.core.confidence import calculate_confidence, get_uncertainty_band
-from app.guardrails.engine import GuardrailEngine
-from app.services.notifications import notify
-from app.services.audio import process_voice_upload
 from app.services.ai.gemini_client import get_gemini_client
 from app.services.ai.pipeline import run_case_pipeline
-from app.sensors.parser import parse_sensor_pdf
-from app.sensors.generator import generate_sensor_pdf
-from app.sensors.summary import compute_sensor_summary
-from app.sensors.interpret import interpret_sensor_data
-from app.services.alerts_engine import check_farm_weather_alerts, get_assigned_agronomists_for_farm
+from app.services.alerts_engine import (
+    check_farm_weather_alerts,
+    get_assigned_agronomists_for_farm,
+)
+from app.services.audio import process_voice_upload
+from app.services.case_state import CaseState, CaseStateMachine
+from app.services.notifications import notify
+from app.services.storage import get_storage_service
+from app.services.weather import fetch_open_meteo_weather, geocode_open_meteo
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    UploadFile,
+    status,
+)
+from fastapi.responses import FileResponse, JSONResponse, Response
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.cases")
 
 router = APIRouter(tags=["Cases & Diagnostic Lifecycle"])
 
 
-def get_case_or_404(db: Session, case_id: Union[int, str]) -> Case:
+def get_case_or_404(db: Session, case_id: int | str) -> Case:
     if isinstance(case_id, int) or str(case_id).isdigit():
         case = db.query(Case).filter(Case.id == int(case_id)).first()
     else:
@@ -95,7 +95,7 @@ def get_case_or_404(db: Session, case_id: Union[int, str]) -> Case:
     return case
 
 
-def _format_farmer_case(case: Case) -> Dict[str, Any]:
+def _format_farmer_case(case: Case) -> dict[str, Any]:
     """Helper to format a case strictly for the farmer role (no confidence, citations, guardrails, risk flags)."""
     assigned_name = None
     if case.assigned_agronomist:
@@ -110,7 +110,7 @@ def _format_farmer_case(case: Case) -> Dict[str, Any]:
     )
     is_decided = case.status in decided_statuses
 
-    approved_recs: List[str] = []
+    approved_recs: list[str] = []
     if is_decided and case.status != CaseState.REJECTED:
         approved_recs = [
             r.action or r.title
@@ -182,7 +182,7 @@ def create_case(
 
 @router.post("/cases/{id}/submit", status_code=status.HTTP_202_ACCEPTED)
 def submit_case(
-    id: Union[int, str],
+    id: int | str,
     payload: CaseSubmit,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
@@ -245,7 +245,7 @@ def submit_case(
 
 @router.patch("/cases/{id}/soil", response_model=SoilResultRead)
 def update_case_soil(
-    id: Union[int, str],
+    id: int | str,
     payload: SoilPatch,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -304,8 +304,8 @@ def update_case_soil(
 # -----------------------------
 @router.get("/cases")
 def list_cases(
-    farm_id: Optional[int] = None,
-    status_filter: Optional[str] = None,
+    farm_id: int | None = None,
+    status_filter: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -361,7 +361,7 @@ def list_cases(
 
 @router.get("/cases/{id}")
 def get_case(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -421,9 +421,9 @@ def get_case(
 # -----------------------------
 # Messaging & Voice Endpoints
 # -----------------------------
-@router.get("/cases/{id}/messages", response_model=List[MessageRead])
+@router.get("/cases/{id}/messages", response_model=list[MessageRead])
 def get_case_messages(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -509,7 +509,7 @@ async def _transcribe_and_notify_bg(
     message_id: int,
     case_id: int,
     sender_id: int,
-    audio_path: Optional[str],
+    audio_path: str | None,
     lang_hint: str,
 ):
     """Background task for transcribing audio notes and notifying recipient."""
@@ -539,11 +539,11 @@ async def _transcribe_and_notify_bg(
 
 @router.post("/cases/{id}/messages", response_model=MessageRead, status_code=status.HTTP_201_CREATED)
 async def post_case_message(
-    id: Union[int, str],
+    id: int | str,
     background_tasks: BackgroundTasks,
-    text: Optional[str] = Form(None),
-    language: Optional[str] = Form("en"),
-    audio: Optional[UploadFile] = File(None),
+    text: str | None = Form(None),
+    language: str | None = Form("en"),
+    audio: UploadFile | None = File(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -564,7 +564,7 @@ async def post_case_message(
         )
     if is_agro and not case.assigned_agronomist_id:
         case.assigned_agronomist_id = current_user.id
-        case.assigned_at = datetime.datetime.now(datetime.timezone.utc)
+        case.assigned_at = datetime.datetime.now(datetime.UTC)
 
     clean_text = text.strip() if text else None
     if not clean_text and not audio:
@@ -664,12 +664,12 @@ def stream_voice_audio(
 # -----------------------------
 @router.post("/cases/{id}/feedback", response_model=OutcomeFeedbackRead, status_code=status.HTTP_201_CREATED)
 async def submit_case_feedback(
-    id: Union[int, str],
+    id: int | str,
     background_tasks: BackgroundTasks,
     rating: int = Form(...),
-    comment: Optional[str] = Form(None),
-    language: Optional[str] = Form("en"),
-    audio: Optional[UploadFile] = File(None),
+    comment: str | None = Form(None),
+    language: str | None = Form("en"),
+    audio: UploadFile | None = File(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -874,7 +874,7 @@ def report_case_outcome(
 # -----------------------------
 # Existing Diagnostic Endpoints
 # -----------------------------
-@router.get("/outcomes", response_model=List[OutcomeFeedbackRead])
+@router.get("/outcomes", response_model=list[OutcomeFeedbackRead])
 def list_outcomes(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -891,7 +891,7 @@ MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 @router.post("/cases/{id}/files", response_model=CaseFileRead, status_code=status.HTTP_201_CREATED)
 async def upload_case_file(
-    id: Union[int, str],
+    id: int | str,
     file: UploadFile = File(...),
     file_type: str = Form("crop_image"),
     db: Session = Depends(get_db),
@@ -942,7 +942,7 @@ async def upload_case_file(
 
 @router.get("/cases/{id}/files/{file_id}")
 def get_case_file_content(
-    id: Union[int, str],
+    id: int | str,
     file_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -971,7 +971,7 @@ def get_case_file_content(
 
 @router.post("/cases/{id}/weather", response_model=WeatherSnapshotRead, status_code=status.HTTP_201_CREATED)
 async def fetch_case_weather(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1023,7 +1023,7 @@ async def fetch_case_weather(
         temp_status=weather_data.get("temp_status", "Optimal"),
         lat=weather_data.get("lat", float(lat)),
         lng=weather_data.get("lng", float(lng)),
-        fetched_at=datetime.datetime.now(datetime.timezone.utc),
+        fetched_at=datetime.datetime.now(datetime.UTC),
         source="open-meteo",
         raw_data=weather_data.get("raw_data"),
     )
@@ -1033,9 +1033,9 @@ async def fetch_case_weather(
     return snapshot
 
 
-@router.post("/cases/{id}/analyze", response_model=List[ObservationRead])
+@router.post("/cases/{id}/analyze", response_model=list[ObservationRead])
 def analyze_case(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1065,7 +1065,7 @@ def analyze_case(
         if raw_obs_res.get("uncertainty_level"):
             case.uncertainty = raw_obs_res["uncertainty_level"]
 
-    observations: List[Observation] = []
+    observations: list[Observation] = []
     for o in obs_list:
         desc = o.get("text") or o.get("description") or "Visual symptom"
         obs = Observation(
@@ -1104,9 +1104,9 @@ def analyze_case(
     return observations
 
 
-@router.post("/cases/{id}/recommend", response_model=List[RecommendationRead])
+@router.post("/cases/{id}/recommend", response_model=list[RecommendationRead])
 def generate_recommendations(
-    id: Union[int, str],
+    id: int | str,
     background_tasks: BackgroundTasks = BackgroundTasks(),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -1227,7 +1227,7 @@ def generate_recommendations(
 
 @router.post("/cases/{id}/risk-check", status_code=status.HTTP_200_OK)
 def run_risk_check(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1278,8 +1278,8 @@ def run_risk_check(
 # -------------------------------------------------------------
 @router.get("/cases/{id}/report")
 def get_farmer_report(
-    id: Union[int, str],
-    lang: Optional[str] = None,
+    id: int | str,
+    lang: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1380,8 +1380,8 @@ def get_farmer_report(
 
 @router.get("/cases/{id}/report/audio")
 def get_report_audio(
-    id: Union[int, str],
-    lang: Optional[str] = None,
+    id: int | str,
+    lang: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1425,7 +1425,7 @@ def get_report_audio(
 
     body_json = report.body_json if (report and isinstance(report.body_json, dict)) else {}
 
-    from app.services.report_tts import synthesize_report_audio, TTSGenerationError
+    from app.services.report_tts import synthesize_report_audio
     try:
         audio_file = synthesize_report_audio(body_json, lang=target_lang)
         if not report.audio_path or report.audio_path != audio_file:
@@ -1444,14 +1444,14 @@ def get_report_audio(
         logger.warning(f"Audio TTS generation error: {e}")
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={"fallback": "browser", "detail": f"TTS service unavailable: {str(e)}"},
+            content={"fallback": "browser", "detail": f"TTS service unavailable: {e!s}"},
         )
 
 
 @router.get("/cases/{id}/report.pdf")
 def get_farmer_pdf(
-    id: Union[int, str],
-    lang: Optional[str] = None,
+    id: int | str,
+    lang: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1504,7 +1504,7 @@ def get_farmer_pdf(
 
 @router.get("/cases/{id}/report-expert.pdf")
 def get_expert_pdf(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1554,7 +1554,7 @@ def get_expert_pdf(
 
 @router.post("/cases/{id}/report", response_model=ReportRead, status_code=status.HTTP_201_CREATED)
 def generate_report(
-    id: Union[int, str],
+    id: int | str,
     lang: str = "en",
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -1571,7 +1571,7 @@ def generate_report(
 # -------------------------------------------------------------
 @router.get("/sensor-report/sample")
 def get_sample_sensor_report(
-    scenario: Optional[str] = "healthy",
+    scenario: str | None = "healthy",
     current_user: User = Depends(get_current_user),
 ):
     """
@@ -1603,7 +1603,7 @@ def get_sample_sensor_report(
 @router.post("/cases/sensor-report/parse")
 async def parse_sensor_report_preview(
     file: UploadFile = File(...),
-    crop: Optional[str] = "corn",
+    crop: str | None = "corn",
     current_user: User = Depends(get_current_user),
 ):
     """
@@ -1621,7 +1621,7 @@ async def parse_sensor_report_preview(
 
     summary = compute_sensor_summary(
         parse_res["readings"],
-        submission_time=datetime.datetime.now(datetime.timezone.utc),
+        submission_time=datetime.datetime.now(datetime.UTC),
     )
     interpretation = interpret_sensor_data(summary, crop=crop or "default")
 
@@ -1641,7 +1641,7 @@ async def parse_sensor_report_preview(
 
 @router.put("/fields/{id}/location")
 async def update_field_location(
-    id: Union[int, str],
+    id: int | str,
     payload: FieldLocationUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -1651,7 +1651,7 @@ async def update_field_location(
     Farmer: own field only. Validates lat -90..90, lng -180..180, rejects (0,0).
     Fills farm lat/lng if empty; populates fields.timezone from Open-Meteo.
     """
-    target_id: Optional[int] = None
+    target_id: int | None = None
     if isinstance(id, int):
         target_id = id
     elif str(id).isdigit():
@@ -1702,7 +1702,7 @@ async def update_field_location(
     field.lng = lng
     field.accuracy_m = payload.accuracy_m
     field.location_source = payload.source or "gps"
-    field.location_updated_at = datetime.datetime.now(datetime.timezone.utc)
+    field.location_updated_at = datetime.datetime.now(datetime.UTC)
 
     # Fill farm latitude/longitude if empty
     if farm:
@@ -1773,7 +1773,7 @@ async def update_field_location(
 
 @router.post("/fields/{id}/share-weather")
 async def share_field_weather_to_agronomist(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1781,7 +1781,7 @@ async def share_field_weather_to_agronomist(
     Explicitly triggers real-time weather forecasting for the field location
     and sends the weather prediction to assigned/active agronomists.
     """
-    target_id: Optional[int] = None
+    target_id: int | None = None
     if isinstance(id, int):
         target_id = id
     elif str(id).isdigit():
@@ -1844,9 +1844,9 @@ async def share_field_weather_to_agronomist(
     }
 
 
-@router.get("/geocode", response_model=List[GeocodePlaceRead])
+@router.get("/geocode", response_model=list[GeocodePlaceRead])
 async def geocode_location(
-    q: Optional[str] = None,
+    q: str | None = None,
     current_user: User = Depends(get_current_user),
 ):
     """Proxies the free Open-Meteo Geocoding API, caches results, returns <= 5 places."""
@@ -1857,14 +1857,14 @@ async def geocode_location(
 
 @router.get("/fields/{id}/weather")
 async def get_field_weather_telemetry(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
     Returns latest weather snapshot for the field, refetching if older than cache window.
     """
-    target_id: Optional[int] = None
+    target_id: int | None = None
     if isinstance(id, int):
         target_id = id
     elif str(id).isdigit():
@@ -1904,7 +1904,7 @@ async def get_field_weather_telemetry(
 # -------------------------------------------------------------
 @router.post("/cases/{id}/sensor-report")
 async def upload_sensor_report_pdf(
-    id: Union[int, str],
+    id: int | str,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -1985,7 +1985,7 @@ async def upload_sensor_report_pdf(
     tz_str = case.field.timezone if case.field else None
     summary = compute_sensor_summary(
         parse_res["readings"],
-        submission_time=datetime.datetime.now(datetime.timezone.utc),
+        submission_time=datetime.datetime.now(datetime.UTC),
         timezone_str=tz_str,
     )
     interpretation = interpret_sensor_data(summary, crop=case.crop)
@@ -2014,7 +2014,7 @@ async def upload_sensor_report_pdf(
 
 @router.patch("/cases/{id}/sensor-summary")
 def patch_case_sensor_summary(
-    id: Union[int, str],
+    id: int | str,
     payload: SensorLatestUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -2046,7 +2046,7 @@ def patch_case_sensor_summary(
         db.add(report)
         db.flush()
 
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    now_utc = datetime.datetime.now(datetime.UTC)
     reading = SensorReading(
         sensor_report_id=report.id,
         case_id=case.id,
@@ -2106,7 +2106,7 @@ def patch_case_sensor_summary(
 
 @router.get("/cases/{id}/sensor")
 def get_case_sensor_telemetry(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -2239,7 +2239,7 @@ def get_case_sensor_telemetry(
 
 @router.get("/cases/{id}/sensor-report/file")
 def download_sensor_report_file(
-    id: Union[int, str],
+    id: int | str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

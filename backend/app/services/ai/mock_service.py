@@ -1,5 +1,12 @@
-from typing import List, Dict, Any, Optional
-from app.services.ai.interfaces import ImageAnalyzer, Recommender, Retriever, Translator, TTS
+from typing import Any
+
+from app.services.ai.interfaces import (
+    TTS,
+    ImageAnalyzer,
+    Recommender,
+    Retriever,
+    Translator,
+)
 
 
 class MockImageAnalyzer(ImageAnalyzer):
@@ -8,11 +15,11 @@ class MockImageAnalyzer(ImageAnalyzer):
         file_path: str,
         crop: str,
         growth_stage: str,
-        case_id: Optional[int] = None,
-        field_id: Optional[Any] = None,
-        farmer_description: Optional[str] = None,
-        db: Optional[Any] = None,
-    ) -> Dict[str, Any]:
+        case_id: int | None = None,
+        field_id: Any | None = None,
+        farmer_description: str | None = None,
+        db: Any | None = None,
+    ) -> dict[str, Any]:
         return {
             "observations": [
                 {
@@ -55,19 +62,19 @@ class MockRecommender(Recommender):
         self,
         crop: str,
         growth_stage: str,
-        observations: List[Dict[str, Any]],
-        soil_data: Dict[str, Any],
-        weather_data: Dict[str, Any],
-        case_id: Optional[int] = None,
-        farmer_description: Optional[str] = None,
-        farmer_language: Optional[str] = "en",
-        field_profile: Optional[Dict[str, Any]] = None,
-        retriever: Optional[Any] = None,
-        db: Optional[Any] = None,
-        sensor_summary: Optional[Dict[str, Any]] = None,
-        interpretation: Optional[List[Dict[str, Any]]] = None,
-        sensor_facts: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        observations: list[dict[str, Any]],
+        soil_data: dict[str, Any],
+        weather_data: dict[str, Any],
+        case_id: int | None = None,
+        farmer_description: str | None = None,
+        farmer_language: str | None = "en",
+        field_profile: dict[str, Any] | None = None,
+        retriever: Any | None = None,
+        db: Any | None = None,
+        sensor_summary: dict[str, Any] | None = None,
+        interpretation: list[dict[str, Any]] | None = None,
+        sensor_facts: str | None = None,
+    ) -> dict[str, Any]:
         latest_vals = {}
         if sensor_summary:
             latest_vals = sensor_summary.get("latest") or sensor_summary.get("latest_values") or {}
@@ -77,9 +84,7 @@ class MockRecommender(Recommender):
 
         if farmer_description and real_moisture is not None:
             lower_desc = farmer_description.lower()
-            if ("dry" in lower_desc or "drought" in lower_desc) and real_moisture > 30.0:
-                conflict = True
-            elif ("wet" in lower_desc or "flood" in lower_desc) and real_moisture < 20.0:
+            if ("dry" in lower_desc or "drought" in lower_desc) and real_moisture > 30.0 or ("wet" in lower_desc or "flood" in lower_desc) and real_moisture < 20.0:
                 conflict = True
 
         if conflict:
@@ -190,7 +195,7 @@ class MockRecommender(Recommender):
 
 
 class MockRetriever(Retriever):
-    def retrieve_guidance(self, query: str, top_k: int = 4) -> List[Dict[str, Any]]:
+    def retrieve_guidance(self, query: str, top_k: int = 4) -> list[dict[str, Any]]:
         # Returns [] by default until RAG exists, or static mock chunks if query provided
         return []
 

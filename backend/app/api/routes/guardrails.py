@@ -1,14 +1,13 @@
 import datetime
 import logging
-from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
-from app.core.database import get_db
-from app.models.models import ChemicalRule, GuardrailResult, Case, User, SystemSetting
-from app.schemas.schemas import GuardrailSettingsUpdate
 from app.api.deps import require_role
+from app.core.database import get_db
+from app.models.models import Case, ChemicalRule, GuardrailResult, SystemSetting, User
+from app.schemas.schemas import GuardrailSettingsUpdate
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.guardrails")
 

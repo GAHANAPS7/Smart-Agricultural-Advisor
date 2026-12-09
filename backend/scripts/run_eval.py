@@ -5,8 +5,8 @@ Usage:
   python -m scripts.run_eval [--prompt-version N] [--max-cases 12] [--resume]
 """
 
-import sys
 import argparse
+import sys
 from pathlib import Path
 
 # Add backend to sys.path

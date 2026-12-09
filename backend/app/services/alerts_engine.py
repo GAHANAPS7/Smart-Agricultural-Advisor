@@ -1,16 +1,16 @@
-import os
-import yaml
 import datetime
 import logging
-from typing import Dict, Any, List, Optional, Tuple, Set
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
+import os
+from typing import Any
 
-from app.models.models import Farm, Field, Case, User, WeatherAlert
-from app.services.weather import get_forecast, get_farm_location
+import yaml
+from app.core.database import SessionLocal
+from app.models.models import Case, Farm, User, WeatherAlert
 from app.sensors.interpret import interpret_sensor_data
 from app.services.notifications import notify
-from app.core.database import SessionLocal
+from app.services.weather import get_farm_location, get_forecast
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.alerts")
 
@@ -20,10 +20,10 @@ RULES_CONFIG_PATH = os.path.join(
     "weather_rules.yaml",
 )
 
-_RULES_CACHE: Optional[Dict[str, Any]] = None
+_RULES_CACHE: dict[str, Any] | None = None
 
 
-def load_weather_rules() -> Dict[str, Any]:
+def load_weather_rules() -> dict[str, Any]:
     """Loads weather and sensor rules configuration from YAML."""
     global _RULES_CACHE
     if _RULES_CACHE is None:
@@ -39,7 +39,7 @@ def load_weather_rules() -> Dict[str, Any]:
     return _RULES_CACHE or {}
 
 
-def get_farm_owner(db: Session, farm: Farm) -> Optional[User]:
+def get_farm_owner(db: Session, farm: Farm) -> User | None:
     """Resolves the user who owns or manages the given farm."""
     if farm and farm.operator_name:
         u = (
@@ -69,7 +69,7 @@ def get_farm_owner(db: Session, farm: Farm) -> Optional[User]:
     return db.query(User).filter(User.role == "farmer").first()
 
 
-def get_assigned_agronomists_for_farm(db: Session, farm_id: int) -> List[User]:
+def get_assigned_agronomists_for_farm(db: Session, farm_id: int) -> list[User]:
     """Returns assigned agronomists who currently have open cases on the given farm."""
     closed_statuses = ("DELIVERED", "OUTCOME_REPORTED", "CLOSED")
     cases = (
@@ -87,7 +87,7 @@ def get_assigned_agronomists_for_farm(db: Session, farm_id: int) -> List[User]:
     return db.query(User).filter(User.id.in_(agronomist_ids)).all()
 
 
-def evaluate_forecast_rules(forecast_data: Dict[str, Any], rules_cfg: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+def evaluate_forecast_rules(forecast_data: dict[str, Any], rules_cfg: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """
     Evaluates 7-day daily forecast data against the 6 forecast rules:
     - heavy_rain (>=25 mm/day)
@@ -108,7 +108,7 @@ def evaluate_forecast_rules(forecast_data: Dict[str, Any], rules_cfg: Optional[D
     if not daily:
         return []
 
-    alerts: List[Dict[str, Any]] = []
+    alerts: list[dict[str, Any]] = []
 
     # 1. Rule: Heavy Rain (daily rain >= threshold)
     hr_cfg = fc_rules.get("heavy_rain", {})
@@ -234,10 +234,10 @@ def evaluate_forecast_rules(forecast_data: Dict[str, Any], rules_cfg: Optional[D
 
 
 def evaluate_sensor_rules(
-    sensor_summary: Dict[str, Any],
-    crop: Optional[str] = "corn",
-    reading_date: Optional[datetime.date] = None,
-) -> List[Dict[str, Any]]:
+    sensor_summary: dict[str, Any],
+    crop: str | None = "corn",
+    reading_date: datetime.date | None = None,
+) -> list[dict[str, Any]]:
     """
     Evaluates sensor rules by reusing interpret_sensor_data from interpret.py:
     - sensor_dry_soil (status active: warning, or critical: high)
@@ -263,7 +263,7 @@ def evaluate_sensor_rules(
     reading_date_str = reading_date.isoformat() if hasattr(reading_date, "isoformat") else str(reading_date)
 
     items = interpret_sensor_data(sensor_summary, crop=crop)
-    alerts: List[Dict[str, Any]] = []
+    alerts: list[dict[str, Any]] = []
 
     for item in items:
         key = item.get("key")
@@ -312,17 +312,17 @@ def evaluate_sensor_rules(
 def create_and_notify_alerts(
     db: Session,
     farm: Farm,
-    candidate_alerts: List[Dict[str, Any]],
+    candidate_alerts: list[dict[str, Any]],
     source: str = "weather",
-    field_id: Optional[int] = None,
-) -> Tuple[int, List[WeatherAlert]]:
+    field_id: int | None = None,
+) -> tuple[int, list[WeatherAlert]]:
     """
     Inserts candidate alerts with deduplication (on conflict do nothing).
     Notifies farm owner ONLY for newly created alerts.
     If severity is 'high', also notifies assigned agronomists with open cases on that farm.
     Never includes other farms' data.
     """
-    new_alerts: List[WeatherAlert] = []
+    new_alerts: list[WeatherAlert] = []
     owner = get_farm_owner(db, farm)
     agronomists = get_assigned_agronomists_for_farm(db, farm.id)
 
@@ -414,7 +414,7 @@ async def check_farm_weather_alerts(
     db: Session,
     farm: Farm,
     force: bool = False,
-) -> Tuple[int, List[WeatherAlert]]:
+) -> tuple[int, list[WeatherAlert]]:
     """
     Checks forecast rules for a single farm.
     - Skips if checked within the last 3 hours (unless force=True).
@@ -459,8 +459,8 @@ async def check_farm_weather_alerts(
 def check_case_sensor_alerts(
     db: Session,
     case: Case,
-    reading_date: Optional[datetime.date] = None,
-) -> Tuple[int, List[WeatherAlert]]:
+    reading_date: datetime.date | None = None,
+) -> tuple[int, list[WeatherAlert]]:
     """
     Evaluates sensor alerts right after a sensor report or manual reading is saved on a case.
     Reuses interpret.py logic without duplication.
@@ -489,9 +489,9 @@ def check_case_sensor_alerts(
 
 
 async def run_all_weather_alerts_job(
-    db: Optional[Session] = None,
+    db: Session | None = None,
     force: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     APScheduler job / admin runner.
     Checks all farms with per-farm try/except so one failure never stops the run.

@@ -1,26 +1,21 @@
-import os
-import pytest
-from unittest.mock import MagicMock, patch
-from fastapi.testclient import TestClient
+from unittest.mock import patch
 
-from app.main import app
-from app.core.database import get_db
 from app.api.deps import get_current_user
-from app.models.models import User, EvalRun, EvalCase, EvalCaseResult, SystemSetting, ChemicalRule
+from app.main import app
+from app.models.models import EvalCase
 from app.services.eval_metrics import (
-    compute_ece,
-    compute_flesch_reading_ease,
-    compute_clarity_checklist,
-    compute_farmer_clarity,
-    compute_environmental_awareness,
     check_image_case_accuracy,
+    compute_clarity_checklist,
+    compute_ece,
+    compute_environmental_awareness,
+    compute_farmer_clarity,
+    compute_flesch_reading_ease,
 )
 from app.services.eval_runner import (
     QuotaExceededError,
     run_deterministic_safety_case,
     run_evaluation_suite,
 )
-
 
 # ---------------------------------------------------------------------------
 # 1. Metric functions tests (ECE, Flesch, checklist, keyword, accuracy)

@@ -1,17 +1,15 @@
-import os
-import yaml
 import logging
 from pathlib import Path
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+from typing import Any
 
-from app.core.database import get_db
-from app.models.models import User, EvalRun, LLMCall, SystemSetting
-from app.api.deps import require_role, get_current_user
+import yaml
+from app.api.deps import get_current_user, require_role
 from app.core.config import settings
+from app.core.database import get_db
+from app.models.models import EvalRun, SystemSetting, User
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.models")
 
@@ -34,7 +32,7 @@ def find_model_catalog_path() -> Path:
     return candidates[0]
 
 
-def load_model_catalog() -> Dict[str, Any]:
+def load_model_catalog() -> dict[str, Any]:
     cat_path = find_model_catalog_path()
     if not cat_path.exists():
         logger.warning(f"Model catalog not found at {cat_path}. Using internal fallback.")
@@ -96,7 +94,7 @@ def load_model_catalog() -> Dict[str, Any]:
         return yaml.safe_load(f) or {}
 
 
-def compute_agriadvisor_score(metrics: Dict[str, float], weights: Dict[str, float]) -> float:
+def compute_agriadvisor_score(metrics: dict[str, float], weights: dict[str, float]) -> float:
     total_score = 0.0
     for dim, weight in weights.items():
         val = float(metrics.get(dim, 80.0))
@@ -128,7 +126,7 @@ def get_model_comparison(db: Session = Depends(get_db)):
         .order_by(EvalRun.id.desc())
         .all()
     )
-    latest_run_by_model: Dict[str, EvalRun] = {}
+    latest_run_by_model: dict[str, EvalRun] = {}
     for r in runs:
         m_key = r.model.lower().strip()
         if m_key not in latest_run_by_model:

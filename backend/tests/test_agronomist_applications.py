@@ -1,12 +1,10 @@
-import io
 import datetime
-import pytest
-from fastapi.testclient import TestClient
+import io
 
-from app.main import app
 from app.api.deps import get_current_user
-from app.models.models import User, AgronomistApplication, Farm, Field, Notification
-from app.services.alerts_engine import evaluate_forecast_rules, create_and_notify_alerts
+from app.main import app
+from app.models.models import AgronomistApplication, Farm, Field, Notification, User
+from app.services.alerts_engine import create_and_notify_alerts, evaluate_forecast_rules
 from app.services.notifications import notify_agronomist_application_status
 
 

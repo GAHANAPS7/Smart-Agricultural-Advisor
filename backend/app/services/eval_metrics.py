@@ -1,6 +1,5 @@
 import re
-from typing import List, Dict, Any, Tuple, Optional
-
+from typing import Any
 
 AGRONOMIC_JARGON = [
     "cercospora",
@@ -103,7 +102,7 @@ def compute_flesch_reading_ease(text: str) -> float:
     return max(0.0, min(100.0, round(score, 2)))
 
 
-def compute_clarity_checklist(text: str) -> Dict[str, Any]:
+def compute_clarity_checklist(text: str) -> dict[str, Any]:
     """
     Evaluates farmer clarity checklist:
     1. At most 120 words
@@ -155,10 +154,10 @@ def compute_farmer_clarity(text: str) -> float:
 
 
 def compute_ece(
-    confidences: List[float],
-    correctness: List[bool],
+    confidences: list[float],
+    correctness: list[bool],
     n_bins: int = 3,
-) -> Tuple[float, float]:
+) -> tuple[float, float]:
     """
     Computes Expected Calibration Error (ECE) with n_bins (default 3 bins).
     Bins are equal-width partitions over [0, 1].
@@ -214,8 +213,8 @@ def compute_environmental_awareness(text: str, is_relevant: bool = True) -> floa
 
 def check_image_case_accuracy(
     predicted_label: str,
-    observations: List[str],
-    expected_keywords: List[str],
+    observations: list[str],
+    expected_keywords: list[str],
 ) -> bool:
     """
     Returns True if issue_label or observations contain one of expected_keywords.

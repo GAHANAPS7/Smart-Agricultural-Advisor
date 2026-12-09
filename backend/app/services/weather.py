@@ -1,22 +1,23 @@
-import httpx
-import logging
 import datetime
-from typing import Dict, Any, List, Optional, Tuple
+import logging
+from typing import Any
+
+import httpx
 from app.core.config import settings
 
 logger = logging.getLogger("agriadvisor.weather")
 
 # In-memory cache for weather snapshots: (lat_2dec, lng_2dec) -> (data, fetched_at)
-_WEATHER_CACHE: Dict[Tuple[float, float], Tuple[Dict[str, Any], datetime.datetime]] = {}
+_WEATHER_CACHE: dict[tuple[float, float], tuple[dict[str, Any], datetime.datetime]] = {}
 
 # In-memory cache for 7-day forecast: (lat_2dec, lng_2dec) -> (data, fetched_at)
-_FORECAST_CACHE: Dict[Tuple[float, float], Tuple[Dict[str, Any], datetime.datetime]] = {}
+_FORECAST_CACHE: dict[tuple[float, float], tuple[dict[str, Any], datetime.datetime]] = {}
 
 # In-memory cache for geocoding queries: query_str -> (results, fetched_at)
-_GEOCODE_CACHE: Dict[str, Tuple[List[Dict[str, Any]], datetime.datetime]] = {}
+_GEOCODE_CACHE: dict[str, tuple[list[dict[str, Any]], datetime.datetime]] = {}
 
 
-def coarsen(lat: float, lng: float, decimals: int = 1) -> Tuple[float, float]:
+def coarsen(lat: float, lng: float, decimals: int = 1) -> tuple[float, float]:
     """Coarsens GPS coordinates for privacy protection."""
     return round(float(lat), decimals), round(float(lng), decimals)
 
@@ -25,7 +26,7 @@ async def fetch_open_meteo_weather(
     lat: float,
     lng: float,
     force_refresh: bool = False,
-) -> Optional[Dict[str, Any]]:
+) -> dict[str, Any] | None:
     """
     Fetches weather telemetry from Open-Meteo forecast API:
     - current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation
@@ -39,7 +40,7 @@ async def fetch_open_meteo_weather(
     """
     coord_key = (round(float(lat), 2), round(float(lng), 2))
     cache_ttl_min = getattr(settings, "WEATHER_CACHE_MINUTES", 30)
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
 
     # Check cache
     if not force_refresh and coord_key in _WEATHER_CACHE:
@@ -117,7 +118,7 @@ async def fetch_open_meteo_weather(
     return None
 
 
-async def geocode_open_meteo(query: str) -> List[Dict[str, Any]]:
+async def geocode_open_meteo(query: str) -> list[dict[str, Any]]:
     """
     Proxies free Open-Meteo Geocoding API, caches results, returns at most 5 places.
     """
@@ -125,7 +126,7 @@ async def geocode_open_meteo(query: str) -> List[Dict[str, Any]]:
     if not clean_q or len(clean_q) < 2:
         return []
 
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
     # Check cache (1 hour TTL)
     if clean_q in _GEOCODE_CACHE:
         cached_results, cached_time = _GEOCODE_CACHE[clean_q]
@@ -168,7 +169,7 @@ async def get_forecast(
     lat: float,
     lng: float,
     force_refresh: bool = False,
-) -> Optional[Dict[str, Any]]:
+) -> dict[str, Any] | None:
     """
     Fetches 7-day daily forecast from Open-Meteo API:
     - daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,uv_index_max
@@ -180,7 +181,7 @@ async def get_forecast(
     """
     coord_key = (round(float(lat), 2), round(float(lng), 2))
     cache_ttl_sec = 3 * 3600  # 3 hours
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.UTC)
 
     if not force_refresh and coord_key in _FORECAST_CACHE:
         cached_data, cached_time = _FORECAST_CACHE[coord_key]
@@ -254,7 +255,7 @@ async def get_forecast(
     return None
 
 
-def get_farm_location(farm: Any) -> Optional[Dict[str, Any]]:
+def get_farm_location(farm: Any) -> dict[str, Any] | None:
     """
     Location for a farm = its first field with coordinates,
     falling back to farms.lat/lng; skip farms with neither.
@@ -274,17 +275,22 @@ def get_farm_location(farm: Any) -> Optional[Dict[str, Any]]:
 
     lat = getattr(farm, "latitude", None)
     lng = getattr(farm, "longitude", None)
-    if lat is not None and lng is not None:
-        if not (abs(float(lat)) < 1e-6 and abs(float(lng)) < 1e-6):
-            return {
-                "lat": float(lat),
-                "lng": float(lng),
-                "field_id": None,
-                "field_name": None,
-                "source": "farm",
-            }
+    
+    if (
+        lat is not None
+        and lng is not None
+        and not (
+            abs(float(lat)) < 1e-6
+            and abs(float(lng)) < 1e-6
+        )
+    ):
+        return {
+            "lat": float(lat),
+            "lng": float(lng),
+        }
 
     return None
+
 
 
 def clear_weather_cache() -> None:

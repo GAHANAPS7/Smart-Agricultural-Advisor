@@ -3,29 +3,25 @@ Tests for AgriAdvisor AI Demo Data Loader, Admin Endpoints, and Reset Service.
 """
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import func
-
-from app.core.config import settings
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.models.models import (
-    User,
+    Case,
+    EvalRun,
     Farm,
     Field,
-    Case,
-    WeatherAlert,
     Notification,
     Outbreak,
-    EvalRun,
     Report,
-    Message,
+    User,
+    WeatherAlert,
 )
 from app.services.case_state import CaseState
 from app.services.demo_loader import (
-    load_demo_data,
-    reset_demo_data,
     get_demo_status,
+    load_demo_data,
 )
+from sqlalchemy import func
 
 
 @pytest.fixture(autouse=True)

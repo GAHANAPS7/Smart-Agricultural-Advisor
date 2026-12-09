@@ -1,25 +1,25 @@
+import logging
 import os
 import re
-import logging
-from typing import Optional, Dict, Any
-from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
+from typing import Any
 
 from app.services.ai.gemini_client import get_gemini_client
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.soil_parser")
 
 
 class SoilDataOutput(BaseModel):
-    n_ppm: Optional[float] = None
-    p_ppm: Optional[float] = None
-    k_ppm: Optional[float] = None
-    ph: Optional[float] = Field(None, ge=3.0, le=10.0)
-    sample_date: Optional[str] = None
+    n_ppm: float | None = None
+    p_ppm: float | None = None
+    k_ppm: float | None = None
+    ph: float | None = Field(None, ge=3.0, le=10.0)
+    sample_date: str | None = None
     needs_confirmation: bool = False
 
 
-def parse_soil_pdf(file_path: str, case_id: Optional[int] = None, db: Optional[Session] = None) -> SoilDataOutput:
+def parse_soil_pdf(file_path: str, case_id: int | None = None, db: Session | None = None) -> SoilDataOutput:
     """
     Parses a soil test PDF using PyMuPDF (fitz).
     Pages without text are rendered to PNG and sent to Gemini.
@@ -51,7 +51,7 @@ def parse_soil_pdf(file_path: str, case_id: Optional[int] = None, db: Optional[S
         logger.error(f"Error reading PDF with PyMuPDF: {e}")
 
     gemini = get_gemini_client()
-    result_dict: Dict[str, Any] = {}
+    result_dict: dict[str, Any] = {}
 
     # If AI mode is gemini and we have images or extracted text, use Gemini structured output
     if gemini.ai_mode == "gemini" and gemini._client:
@@ -108,7 +108,7 @@ def parse_soil_pdf(file_path: str, case_id: Optional[int] = None, db: Optional[S
     return SoilDataOutput(**result_dict)
 
 
-def _extract_soil_from_text(text: str) -> Dict[str, Any]:
+def _extract_soil_from_text(text: str) -> dict[str, Any]:
     """Basic regex fallback extractor for standard soil report text."""
     res = {
         "n_ppm": None,
@@ -123,27 +123,27 @@ def _extract_soil_from_text(text: str) -> Dict[str, Any]:
         return res
 
     # Nitrate N (ppm)
-    n_match = re.search(r"(?:NO3-N|Nitrate|Nitrogen)[\s:]*([0-9]+(?:\.[0-9]+)?)\s*(?:ppm)?", text, re.I)
+    n_match = re.search(r"(?:NO3-N|Nitrate|Nitrogen)[\s:]*([0-9]+(?:\.[0-9]+)?)\s*(?:ppm)?", text, re.IGNORECASE)
     if n_match:
         res["n_ppm"] = float(n_match.group(1))
 
     # Phosphorus (ppm)
-    p_match = re.search(r"(?:Phosphorus|Bray|P1|P)[\s:]*([0-9]+(?:\.[0-9]+)?)\s*(?:ppm)?", text, re.I)
+    p_match = re.search(r"(?:Phosphorus|Bray|P1|P)[\s:]*([0-9]+(?:\.[0-9]+)?)\s*(?:ppm)?", text, re.IGNORECASE)
     if p_match:
         res["p_ppm"] = float(p_match.group(1))
 
     # Potassium (ppm)
-    k_match = re.search(r"(?:Potassium|K)[\s:]*([0-9]+(?:\.[0-9]+)?)\s*(?:ppm)?", text, re.I)
+    k_match = re.search(r"(?:Potassium|K)[\s:]*([0-9]+(?:\.[0-9]+)?)\s*(?:ppm)?", text, re.IGNORECASE)
     if k_match:
         res["k_ppm"] = float(k_match.group(1))
 
     # pH
-    ph_match = re.search(r"(?:pH|Soil pH)[\s:]*([0-9]+(?:\.[0-9]+)?)", text, re.I)
+    ph_match = re.search(r"(?:pH|Soil pH)[\s:]*([0-9]+(?:\.[0-9]+)?)", text, re.IGNORECASE)
     if ph_match:
         res["ph"] = float(ph_match.group(1))
 
     # Sample date
-    date_match = re.search(r"(?:Date|Sampled)[\s:]*([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}/[0-9]{2}/[0-9]{4})", text, re.I)
+    date_match = re.search(r"(?:Date|Sampled)[\s:]*([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}/[0-9]{2}/[0-9]{4})", text, re.IGNORECASE)
     if date_match:
         res["sample_date"] = date_match.group(1)
 

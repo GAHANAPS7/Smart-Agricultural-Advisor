@@ -1,29 +1,25 @@
-import os
-import io
-import json
-import pytest
 import datetime
+import os
 from unittest.mock import MagicMock, patch
+
+import pytest
+from app.api.deps import get_current_user
+from app.api.routes.faq import _rate_limit_records
+from app.core.config import settings
+from app.faq.matcher import build_faq_matcher
+from app.faq.router import AIRouterOutput, reset_router_cache, route_faq_question
+from app.faq.safety import check_faq_safety, detect_language_by_script, normalize_text
+from app.main import app
+from app.models.models import AuditLog, FAQEntry, FAQQuery
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.core.config import settings
-from app.core.database import get_db
-from app.api.deps import get_current_user
-from app.models.models import User, FAQEntry, FAQQuery, AuditLog
 from scripts.build_faq import parse_faq_markdown
 from scripts.translate_faq import (
-    validate_translation,
-    digits_present,
-    devanagari_digits,
-    kannada_digits,
     FAQTranslationOutput,
+    devanagari_digits,
+    digits_present,
+    validate_translation,
 )
-from app.faq.safety import check_faq_safety, detect_language_by_script, normalize_text
-from app.faq.matcher import build_faq_matcher, FAQMatcher
-from app.faq.router import route_faq_question, reset_router_cache, AIRouterOutput
-from app.api.routes.faq import _rate_limit_records
-
 
 # ---------------------------------------------------------------------------
 # Test Fixtures & Helpers
@@ -600,12 +596,13 @@ def test_api_faq_audio_endpoint_and_fallback(client: TestClient, sample_faq_entr
 
     # When audio file is cached on disk under uploads/audio/faq/
     import hashlib
+
     from app.api.routes.faq import sanitize_plain_text
     audio_dir = os.path.join(settings.UPLOAD_DIR or "./uploads", "audio", "faq")
     os.makedirs(audio_dir, exist_ok=True)
     entry_ans = sample_faq_entries[0].data["a"]["en"]
     clean_text = sanitize_plain_text(entry_ans)
-    cache_key = hashlib.sha256(f"{clean_text}:en".encode("utf-8")).hexdigest()
+    cache_key = hashlib.sha256(f"{clean_text}:en".encode()).hexdigest()
     cached_file = os.path.join(audio_dir, f"{cache_key}.mp3")
     with open(cached_file, "wb") as f:
         f.write(b"MOCK_MP3_STREAM_BYTES")

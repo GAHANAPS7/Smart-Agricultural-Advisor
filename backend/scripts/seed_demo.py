@@ -10,10 +10,9 @@ Options:
     --cases N       Number of demo cases to generate (default: 30)
 """
 
-import sys
-import os
 import argparse
-from typing import Dict, Any
+import os
+import sys
 
 # Ensure backend root is on sys.path
 backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -22,12 +21,12 @@ if backend_dir not in sys.path:
 
 from app.core.database import SessionLocal
 from app.services.demo_loader import (
+    AGRONOMIST_DEFS,
+    DEMO_PASSWORD,
+    FARMER_DEFS,
+    get_demo_status,
     load_demo_data,
     reset_demo_data,
-    get_demo_status,
-    AGRONOMIST_DEFS,
-    FARMER_DEFS,
-    DEMO_PASSWORD,
 )
 
 

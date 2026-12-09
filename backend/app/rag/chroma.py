@@ -3,19 +3,20 @@ ChromaDB PersistentClient initialization and collection management.
 Collection 'agronomy_docs' with cosine similarity and DefaultEmbeddingFunction (all-MiniLM-L6-v2).
 """
 
-import os
 import logging
-from typing import Optional, Any
+import os
+from typing import Any
+
 import chromadb
-from chromadb.utils import embedding_functions
 from app.core.config import settings
+from chromadb.utils import embedding_functions
 
 logger = logging.getLogger("agriadvisor.rag.chroma")
 
 COLLECTION_NAME = "agronomy_docs"
 
 
-def get_chroma_client(path: Optional[str] = None) -> chromadb.ClientAPI:
+def get_chroma_client(path: str | None = None) -> chromadb.ClientAPI:
     """Returns a PersistentClient pointing to CHROMA_PATH."""
     chroma_path = path or settings.CHROMA_PATH
     # Resolve relative paths relative to backend root
@@ -27,7 +28,7 @@ def get_chroma_client(path: Optional[str] = None) -> chromadb.ClientAPI:
     return chromadb.PersistentClient(path=chroma_path)
 
 
-def get_embedding_function(custom_ef: Optional[Any] = None) -> Any:
+def get_embedding_function(custom_ef: Any | None = None) -> Any:
     """Returns DefaultEmbeddingFunction (all-MiniLM-L6-v2) or a supplied test double."""
     if custom_ef is not None:
         return custom_ef
@@ -35,9 +36,9 @@ def get_embedding_function(custom_ef: Optional[Any] = None) -> Any:
 
 
 def get_agronomy_collection(
-    client: Optional[chromadb.ClientAPI] = None,
-    embedding_function: Optional[Any] = None,
-    path: Optional[str] = None,
+    client: chromadb.ClientAPI | None = None,
+    embedding_function: Any | None = None,
+    path: str | None = None,
 ) -> Any:
     """
     Gets or creates the 'agronomy_docs' Chroma collection with cosine distance metric.
@@ -52,9 +53,9 @@ def get_agronomy_collection(
 
 
 def reset_agronomy_collection(
-    client: Optional[chromadb.ClientAPI] = None,
-    embedding_function: Optional[Any] = None,
-    path: Optional[str] = None,
+    client: chromadb.ClientAPI | None = None,
+    embedding_function: Any | None = None,
+    path: str | None = None,
 ) -> Any:
     """Deletes existing collection if present and recreates it."""
     c = client or get_chroma_client(path=path)

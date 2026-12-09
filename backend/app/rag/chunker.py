@@ -8,8 +8,6 @@ RAG document chunking and text processing.
 """
 
 import re
-from typing import List, Dict, Set
-
 
 PUBLISHER_MAP = {
     "iowa state": "ISU Ext",
@@ -47,7 +45,7 @@ def format_citation(publisher: str, page: int) -> str:
     return f"[{abbr} p.{page}]"
 
 
-def clean_repeated_headers_footers(pages_text: List[str]) -> List[str]:
+def clean_repeated_headers_footers(pages_text: list[str]) -> list[str]:
     """
     Detects lines appearing repeatedly at page boundaries (top/bottom 2 lines)
     across multiple pages and strips them.
@@ -55,8 +53,8 @@ def clean_repeated_headers_footers(pages_text: List[str]) -> List[str]:
     if len(pages_text) <= 1:
         return pages_text
 
-    top_lines: Dict[str, int] = {}
-    bottom_lines: Dict[str, int] = {}
+    top_lines: dict[str, int] = {}
+    bottom_lines: dict[str, int] = {}
 
     for page in pages_text:
         lines = [line.strip() for line in page.splitlines() if line.strip()]
@@ -69,7 +67,7 @@ def clean_repeated_headers_footers(pages_text: List[str]) -> List[str]:
 
     # Lines repeated on >= 2 pages (or >= 30% of pages) are considered header/footer
     threshold = max(2, int(len(pages_text) * 0.3))
-    header_footer_candidates: Set[str] = set()
+    header_footer_candidates: set[str] = set()
     for line, count in top_lines.items():
         if count >= threshold:
             header_footer_candidates.add(line)
@@ -77,7 +75,7 @@ def clean_repeated_headers_footers(pages_text: List[str]) -> List[str]:
         if count >= threshold:
             header_footer_candidates.add(line)
 
-    cleaned_pages: List[str] = []
+    cleaned_pages: list[str] = []
     for page in pages_text:
         filtered_lines = [
             line for line in page.splitlines()
@@ -88,7 +86,7 @@ def clean_repeated_headers_footers(pages_text: List[str]) -> List[str]:
     return cleaned_pages
 
 
-def split_into_sentences(text: str) -> List[str]:
+def split_into_sentences(text: str) -> list[str]:
     """Splits text into sentences while respecting common punctuation boundaries."""
     # Normalize whitespaces
     normalized = re.sub(r"[ \t]+", " ", text).strip()
@@ -105,7 +103,7 @@ def chunk_text(
     target_words: int = 150,
     overlap_words: int = 30,
     min_words: int = 40,
-) -> List[str]:
+) -> list[str]:
     """
     Chunks text by WORDS (~150 words with ~30 overlap),
     preferring sentence boundaries, and skipping chunks under min_words (40).
@@ -114,8 +112,8 @@ def chunk_text(
     if not sentences:
         return []
 
-    chunks: List[str] = []
-    current_sentences: List[str] = []
+    chunks: list[str] = []
+    current_sentences: list[str] = []
     current_word_count = 0
 
     for sent in sentences:
@@ -142,7 +140,7 @@ def chunk_text(
                 chunks.append(" ".join(current_sentences))
 
             # Select overlap from the end of current_sentences
-            overlap_buffer: List[str] = []
+            overlap_buffer: list[str] = []
             overlap_count = 0
             for prev_sent in reversed(current_sentences):
                 prev_len = len(prev_sent.split())

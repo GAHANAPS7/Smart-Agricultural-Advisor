@@ -1,6 +1,7 @@
 import datetime
-from typing import List, Optional, Any, Dict, Union
-from pydantic import BaseModel, Field, EmailStr, model_validator, field_validator
+from typing import Any
+
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 
 # -----------------------------
@@ -8,11 +9,11 @@ from pydantic import BaseModel, Field, EmailStr, model_validator, field_validato
 # -----------------------------
 class UserBase(BaseModel):
     username: str
-    email: Optional[str] = None
-    full_name: Optional[str] = None
+    email: str | None = None
+    full_name: str | None = None
     role: str = "farmer"
     language: str = "en"
-    phone: Optional[str] = None
+    phone: str | None = None
     active: bool = True
     available: bool = True
     max_open_cases: int = 5
@@ -26,7 +27,7 @@ class UserRead(UserBase):
     id: int
     firebase_uid: str
     created_at: datetime.datetime
-    created_by: Optional[int] = None
+    created_by: int | None = None
 
     class Config:
         from_attributes = True
@@ -36,10 +37,10 @@ class UserRegister(BaseModel):
     full_name: str
     username: str
     password: str
-    email: Optional[EmailStr] = None
-    phone: Optional[str] = None
-    language: Optional[str] = "en"
-    role: Optional[str] = None  # Ignored if sent by client
+    email: EmailStr | None = None
+    phone: str | None = None
+    language: str | None = "en"
+    role: str | None = None  # Ignored if sent by client
 
 
 class UserRegisterResponse(BaseModel):
@@ -50,12 +51,12 @@ class UserRegisterResponse(BaseModel):
 class UserMe(BaseModel):
     id: int
     username: str
-    full_name: Optional[str] = None
+    full_name: str | None = None
     role: str
     language: str = "en"
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    channel_prefs: Optional[Dict[str, Any]] = None
+    email: str | None = None
+    phone: str | None = None
+    channel_prefs: dict[str, Any] | None = None
     available: bool = True
     max_open_cases: int = 5
 
@@ -66,17 +67,17 @@ class UserMe(BaseModel):
 class AdminUserRead(BaseModel):
     id: int
     username: str
-    full_name: Optional[str] = None
+    full_name: str | None = None
     role: str
     language: str = "en"
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    channel_prefs: Optional[Dict[str, Any]] = None
+    email: str | None = None
+    phone: str | None = None
+    channel_prefs: dict[str, Any] | None = None
     active: bool = True
     available: bool = True
     max_open_cases: int = 5
     created_at: datetime.datetime
-    created_by: Optional[int] = None
+    created_by: int | None = None
 
     class Config:
         from_attributes = True
@@ -86,8 +87,8 @@ class AdminCreateAgronomist(BaseModel):
     full_name: str
     username: str
     password: str
-    email: Optional[EmailStr] = None
-    phone: Optional[str] = None
+    email: EmailStr | None = None
+    phone: str | None = None
 
 
 class AdminResetPassword(BaseModel):
@@ -108,72 +109,72 @@ class LanguageUpdate(BaseModel):
 class FieldBase(BaseModel):
     name: str
     acreage: float
-    soil_type: Optional[str] = "Silty clay loam"
-    current_crop: Optional[str] = "Dent Corn"
-    crop_variety: Optional[str] = None
-    last_fertilizer: Optional[str] = None
-    lat: Optional[float] = None
-    lng: Optional[float] = None
-    accuracy_m: Optional[float] = None
-    location_source: Optional[str] = None
-    location_updated_at: Optional[datetime.datetime] = None
-    timezone: Optional[str] = None
+    soil_type: str | None = "Silty clay loam"
+    current_crop: str | None = "Dent Corn"
+    crop_variety: str | None = None
+    last_fertilizer: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    accuracy_m: float | None = None
+    location_source: str | None = None
+    location_updated_at: datetime.datetime | None = None
+    timezone: str | None = None
 
 
 class FieldLocationUpdate(BaseModel):
     lat: float
     lng: float
-    accuracy_m: Optional[float] = None
-    source: Optional[str] = "gps"
+    accuracy_m: float | None = None
+    source: str | None = "gps"
 
 
 class SensorLatestUpdate(BaseModel):
-    soil_moisture_pct: Optional[float] = None
-    n_mgkg: Optional[float] = None
-    p_mgkg: Optional[float] = None
-    k_mgkg: Optional[float] = None
-    temp_c: Optional[float] = None
-    humidity_pct: Optional[float] = None
-    ph: Optional[float] = None
-    leaf_wetness_pct: Optional[float] = None
+    soil_moisture_pct: float | None = None
+    n_mgkg: float | None = None
+    p_mgkg: float | None = None
+    k_mgkg: float | None = None
+    temp_c: float | None = None
+    humidity_pct: float | None = None
+    ph: float | None = None
+    leaf_wetness_pct: float | None = None
 
 
 class GeocodePlaceRead(BaseModel):
     name: str
-    admin1: Optional[str] = None
-    country: Optional[str] = None
+    admin1: str | None = None
+    country: str | None = None
     latitude: float
     longitude: float
-    timezone: Optional[str] = None
+    timezone: str | None = None
 
 
 class SensorStatusItem(BaseModel):
     key: str
     label_key: str
     status: str
-    value: Optional[float] = None
+    value: float | None = None
 
 
 class FarmerSensorRead(BaseModel):
     simulated: bool = True
-    items: List[SensorStatusItem]
+    items: list[SensorStatusItem]
 
 
 class AgronomistSensorRead(BaseModel):
     simulated: bool = True
-    device_label: Optional[str] = None
-    latest_values: Dict[str, Any] = {}
-    last_24h: Dict[str, Any] = {}
-    trends: Dict[str, str] = {}
+    device_label: str | None = None
+    latest_values: dict[str, Any] = {}
+    last_24h: dict[str, Any] = {}
+    trends: dict[str, str] = {}
     hours_leaf_wetness_ge_70: float = 0.0
     data_age_hours: float = 0.0
     stale: bool = False
-    interpretation: List[Dict[str, Any]] = []
-    readings: List[Dict[str, Any]] = []
-    flags: List[Dict[str, Any]] = []
-    report_file_url: Optional[str] = None
-    field_location: Optional[Dict[str, Any]] = None
-    weather_snapshot: Optional[Dict[str, Any]] = None
+    interpretation: list[dict[str, Any]] = []
+    readings: list[dict[str, Any]] = []
+    flags: list[dict[str, Any]] = []
+    report_file_url: str | None = None
+    field_location: dict[str, Any] | None = None
+    weather_snapshot: dict[str, Any] | None = None
 
 
 class FieldCreate(FieldBase):
@@ -195,11 +196,11 @@ class FarmBase(BaseModel):
     operator_name: str
     location: str
     total_acreage: float = 0.0
-    latitude: Optional[float] = 42.0308
-    longitude: Optional[float] = -93.6319
-    primary_crops: Optional[List[str]] = ["Corn", "Soybean"]
-    irrigation_system: Optional[str] = "Center pivot"
-    is_organic: Optional[bool] = False
+    latitude: float | None = 42.0308
+    longitude: float | None = -93.6319
+    primary_crops: list[str] | None = ["Corn", "Soybean"]
+    irrigation_system: str | None = "Center pivot"
+    is_organic: bool | None = False
 
 
 class FarmCreate(FarmBase):
@@ -207,22 +208,22 @@ class FarmCreate(FarmBase):
 
 
 class FarmUpdate(BaseModel):
-    name: Optional[str] = None
-    operator_name: Optional[str] = None
-    location: Optional[str] = None
-    total_acreage: Optional[float] = None
-    primary_crops: Optional[List[str]] = None
-    irrigation_system: Optional[str] = None
-    is_organic: Optional[bool] = None
+    name: str | None = None
+    operator_name: str | None = None
+    location: str | None = None
+    total_acreage: float | None = None
+    primary_crops: list[str] | None = None
+    irrigation_system: str | None = None
+    is_organic: bool | None = None
 
 
 class FieldUpdate(BaseModel):
-    name: Optional[str] = None
-    acreage: Optional[float] = None
-    soil_type: Optional[str] = None
-    current_crop: Optional[str] = None
-    crop_variety: Optional[str] = None
-    last_fertilizer: Optional[str] = None
+    name: str | None = None
+    acreage: float | None = None
+    soil_type: str | None = None
+    current_crop: str | None = None
+    crop_variety: str | None = None
+    last_fertilizer: str | None = None
 
 
 
@@ -230,7 +231,7 @@ class FarmRead(FarmBase):
     id: int
     created_at: datetime.datetime
     updated_at: datetime.datetime
-    fields: List[FieldRead] = []
+    fields: list[FieldRead] = []
 
     class Config:
         from_attributes = True
@@ -244,14 +245,14 @@ class CaseCreate(BaseModel):
     field_id: int
     crop: str
     growth_stage: str
-    notes: Optional[str] = None
-    description: Optional[str] = None
-    description_lang: Optional[str] = "en"
+    notes: str | None = None
+    description: str | None = None
+    description_lang: str | None = "en"
 
 
 class CaseSubmit(BaseModel):
     description: str = Field(min_length=10)
-    description_lang: Optional[str] = "en"
+    description_lang: str | None = "en"
 
 
 class CaseFileRead(BaseModel):
@@ -260,7 +261,7 @@ class CaseFileRead(BaseModel):
     file_path: str
     mime_type: str
     size_bytes: int
-    original_name: Optional[str] = None
+    original_name: str | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -268,18 +269,18 @@ class CaseFileRead(BaseModel):
 
 
 class SoilResultBase(BaseModel):
-    nitrogen_ppm: Optional[float] = None
-    phosphorus_ppm: Optional[float] = None
-    potassium_ppm: Optional[float] = None
-    ph: Optional[float] = None
-    n_ppm: Optional[float] = None
-    p_ppm: Optional[float] = None
-    k_ppm: Optional[float] = None
-    sample_date: Optional[str] = None
+    nitrogen_ppm: float | None = None
+    phosphorus_ppm: float | None = None
+    potassium_ppm: float | None = None
+    ph: float | None = None
+    n_ppm: float | None = None
+    p_ppm: float | None = None
+    k_ppm: float | None = None
+    sample_date: str | None = None
     needs_confirmation: bool = False
-    organic_matter_pct: Optional[float] = None
-    cation_exchange_capacity: Optional[float] = None
-    micronutrients: Optional[Dict[str, Any]] = None
+    organic_matter_pct: float | None = None
+    cation_exchange_capacity: float | None = None
+    micronutrients: dict[str, Any] | None = None
 
 
 class SoilResultCreate(SoilResultBase):
@@ -287,23 +288,23 @@ class SoilResultCreate(SoilResultBase):
 
 
 class SoilPatch(BaseModel):
-    n_ppm: Optional[float] = None
-    p_ppm: Optional[float] = None
-    k_ppm: Optional[float] = None
-    ph: Optional[float] = Field(None, ge=3.0, le=10.0)
-    sample_date: Optional[str] = None
-    needs_confirmation: Optional[bool] = None
+    n_ppm: float | None = None
+    p_ppm: float | None = None
+    k_ppm: float | None = None
+    ph: float | None = Field(None, ge=3.0, le=10.0)
+    sample_date: str | None = None
+    needs_confirmation: bool | None = None
 
 
 class SoilResultRead(SoilResultBase):
     id: int
     case_id: int
-    n_value: Optional[str] = None
-    n_status: Optional[str] = None
-    ph_value: Optional[str] = None
-    ph_status: Optional[str] = None
-    pk_value: Optional[str] = None
-    pk_status: Optional[str] = None
+    n_value: str | None = None
+    n_status: str | None = None
+    ph_value: str | None = None
+    ph_status: str | None = None
+    pk_value: str | None = None
+    pk_status: str | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -313,19 +314,19 @@ class SoilResultRead(SoilResultBase):
 class WeatherSnapshotRead(BaseModel):
     id: int
     case_id: int
-    temp_max_c: Optional[float] = None
-    temp_min_c: Optional[float] = None
-    rainfall_7d_mm: Optional[float] = None
-    humidity: Optional[float] = None
-    wind_kmh: Optional[float] = None
-    uv_index: Optional[float] = None
-    rainfall_status: Optional[str] = None
-    temp_status: Optional[str] = None
-    lat: Optional[float] = None
-    lng: Optional[float] = None
-    fetched_at: Optional[datetime.datetime] = None
-    source: Optional[str] = None
-    raw_data: Optional[Dict[str, Any]] = None
+    temp_max_c: float | None = None
+    temp_min_c: float | None = None
+    rainfall_7d_mm: float | None = None
+    humidity: float | None = None
+    wind_kmh: float | None = None
+    uv_index: float | None = None
+    rainfall_status: str | None = None
+    temp_status: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+    fetched_at: datetime.datetime | None = None
+    source: str | None = None
+    raw_data: dict[str, Any] | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -335,15 +336,15 @@ class WeatherSnapshotRead(BaseModel):
 class ObservationRead(BaseModel):
     id: int
     case_id: int
-    description: Optional[str] = None
-    label: Optional[str] = "Visual symptom"
-    category: Optional[str] = "Foliar"
+    description: str | None = None
+    label: str | None = "Visual symptom"
+    category: str | None = "Foliar"
     confidence: float
-    uncertainty: Optional[str] = "Medium"
-    box_coordinates: Optional[List[float]] = None
-    severity: Optional[str] = None
-    note: Optional[str] = None
-    notes: Optional[str] = None
+    uncertainty: str | None = "Medium"
+    box_coordinates: list[float] | None = None
+    severity: str | None = None
+    note: str | None = None
+    notes: str | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -354,25 +355,25 @@ class RecommendationRead(BaseModel):
     id: int
     case_id: int
     rank: int
-    title: Optional[str] = None
-    action: Optional[str] = None
-    timing: Optional[str] = None
+    title: str | None = None
+    action: str | None = None
+    timing: str | None = None
     confidence: float
     uncertainty: str
-    rag_sources: Optional[List[str]] = None
-    trade_off: Optional[str] = None
-    rationale: Optional[str] = None
+    rag_sources: list[str] | None = None
+    trade_off: str | None = None
+    rationale: str | None = None
     is_visible_to_farmer: bool = True
-    chemical_name: Optional[str] = None
-    chemical_dose: Optional[float] = None
-    chemical_unit: Optional[str] = None
-    category: Optional[str] = None
-    why: Optional[str] = None
-    why_line: Optional[str] = None
-    evidence: Optional[str] = None
-    assumptions: Optional[str] = None
-    citation: Optional[str] = None
-    chunk_ids: Optional[List[Union[str, int]]] = None
+    chemical_name: str | None = None
+    chemical_dose: float | None = None
+    chemical_unit: str | None = None
+    category: str | None = None
+    why: str | None = None
+    why_line: str | None = None
+    evidence: str | None = None
+    assumptions: str | None = None
+    citation: str | None = None
+    chunk_ids: list[str | int] | None = None
     created_at: datetime.datetime
 
     def model_post_init(self, __context: Any) -> None:
@@ -391,7 +392,7 @@ class GuardrailResultRead(BaseModel):
     rule_name: str
     rule_category: str
     status: str
-    details: Optional[str] = None
+    details: str | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -400,15 +401,15 @@ class GuardrailResultRead(BaseModel):
 
 class ReviewCreate(BaseModel):
     status: str  # 'approve' | 'approve_with_edits' | 'reject'
-    notes: Optional[str] = None
+    notes: str | None = None
 
 
 class ReviewDecisionIn(BaseModel):
-    decision: Optional[str] = None  # 'approve' | 'approve_with_edits' | 'reject'
-    status: Optional[str] = None    # backwards-compatible alias
-    edits: Optional[Dict[str, Any]] = None  # { recommendations: [{id: int, action: str}], final_suggestion: str }
-    note: Optional[str] = None
-    notes: Optional[str] = None     # backwards-compatible alias
+    decision: str | None = None  # 'approve' | 'approve_with_edits' | 'reject'
+    status: str | None = None    # backwards-compatible alias
+    edits: dict[str, Any] | None = None  # { recommendations: [{id: int, action: str}], final_suggestion: str }
+    note: str | None = None
+    notes: str | None = None     # backwards-compatible alias
 
     @model_validator(mode="before")
     @classmethod
@@ -426,7 +427,7 @@ class ReviewRead(BaseModel):
     case_id: int
     reviewer_id: int
     status: str
-    notes: Optional[str] = None
+    notes: str | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -440,8 +441,8 @@ class ReportStepItem(BaseModel):
 
 class ReportBodyJson(BaseModel):
     what_is_happening: str
-    next_steps: List[ReportStepItem] = []
-    warnings: List[str] = []
+    next_steps: list[ReportStepItem] = []
+    warnings: list[str] = []
     reviewed_by: str
     reviewed_at: str
 
@@ -450,9 +451,9 @@ class FarmerReportRead(BaseModel):
     id: int
     case_id: int
     language: str
-    body_json: Dict[str, Any]
+    body_json: dict[str, Any]
     machine_translated: bool = False
-    audio_path: Optional[str] = None
+    audio_path: str | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -461,18 +462,18 @@ class FarmerReportRead(BaseModel):
 
 class ReportRead(BaseModel):
     id: int
-    case_id: Optional[int] = None
-    language: Optional[str] = "en"
-    lang: Optional[str] = "en"
-    body_json: Optional[Dict[str, Any]] = None
-    machine_translated: Optional[bool] = False
-    audio_path: Optional[str] = None
-    headline: Optional[str] = None
-    description: Optional[str] = None
-    steps: Optional[List[Dict[str, Any]]] = None
-    warnings: Optional[List[str]] = None
-    confidence_explanation: Optional[str] = None
-    audio_url: Optional[str] = None
+    case_id: int | None = None
+    language: str | None = "en"
+    lang: str | None = "en"
+    body_json: dict[str, Any] | None = None
+    machine_translated: bool | None = False
+    audio_path: str | None = None
+    headline: str | None = None
+    description: str | None = None
+    steps: list[dict[str, Any]] | None = None
+    warnings: list[str] | None = None
+    confidence_explanation: str | None = None
+    audio_url: str | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -480,33 +481,33 @@ class ReportRead(BaseModel):
 
 
 class OutcomeFeedbackCreate(BaseModel):
-    actual_diagnosis: Optional[str] = None
-    treatments_applied: Optional[List[str]] = None
+    actual_diagnosis: str | None = None
+    treatments_applied: list[str] | None = None
     yield_impact_rating: int = Field(default=5, ge=1, le=5)
-    harvest_yield: Optional[float] = None
-    notes: Optional[str] = None
+    harvest_yield: float | None = None
+    notes: str | None = None
 
 
 class CaseFeedbackIn(BaseModel):
     rating: int = Field(ge=1, le=5)
-    comment: Optional[str] = None
-    language: Optional[str] = "en"
+    comment: str | None = None
+    language: str | None = "en"
 
 
 class OutcomeFeedbackRead(BaseModel):
     id: int
     case_id: int
     user_id: int
-    agronomist_id: Optional[int] = None
+    agronomist_id: int | None = None
     rating: int = 5
-    comment: Optional[str] = None
-    comment_lang: Optional[str] = "en"
-    audio_path: Optional[str] = None
-    actual_diagnosis: Optional[str] = None
-    treatments_applied: Optional[List[str]] = None
+    comment: str | None = None
+    comment_lang: str | None = "en"
+    audio_path: str | None = None
+    actual_diagnosis: str | None = None
+    treatments_applied: list[str] | None = None
     yield_impact_rating: int = 5
-    harvest_yield: Optional[float] = None
-    notes: Optional[str] = None
+    harvest_yield: float | None = None
+    notes: str | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -524,20 +525,20 @@ class CaseRead(BaseModel):
     status: str
     confidence: float
     uncertainty: str
-    summary: Optional[str] = None
-    description: Optional[str] = None
-    description_lang: Optional[str] = "en"
-    assigned_agronomist_id: Optional[int] = None
-    assigned_at: Optional[datetime.datetime] = None
+    summary: str | None = None
+    description: str | None = None
+    description_lang: str | None = "en"
+    assigned_agronomist_id: int | None = None
+    assigned_at: datetime.datetime | None = None
     reassign_count: int = 0
-    farmer_summary: Optional[str] = None
-    final_suggestion: Optional[str] = None
-    decision_note: Optional[str] = None
-    issue_label: Optional[str] = None
-    issue_category: Optional[str] = None
+    farmer_summary: str | None = None
+    final_suggestion: str | None = None
+    decision_note: str | None = None
+    issue_label: str | None = None
+    issue_category: str | None = None
     ai_degraded: bool = False
-    farm: Optional[FarmRead] = None
-    field: Optional[FieldRead] = None
+    farm: FarmRead | None = None
+    field: FieldRead | None = None
     created_at: datetime.datetime
     updated_at: datetime.datetime
 
@@ -552,29 +553,29 @@ class FarmerCaseRead(BaseModel):
     created_at: datetime.datetime
     crop: str
     growth_stage: str
-    description: Optional[str] = None
-    description_lang: Optional[str] = "en"
-    assigned_agronomist_name: Optional[str] = None
-    farmer_summary: Optional[str] = None
-    approved_recommendations: List[str] = []
-    final_suggestion: Optional[str] = None
-    decision_note: Optional[str] = None
+    description: str | None = None
+    description_lang: str | None = "en"
+    assigned_agronomist_name: str | None = None
+    farmer_summary: str | None = None
+    approved_recommendations: list[str] = []
+    final_suggestion: str | None = None
+    decision_note: str | None = None
 
     class Config:
         from_attributes = True
 
 
 class CaseDetailRead(CaseRead):
-    files: List[CaseFileRead] = []
-    observations: List[ObservationRead] = []
-    soil_results: List[SoilResultRead] = []
-    weather_snapshots: List[WeatherSnapshotRead] = []
-    recommendations: List[RecommendationRead] = []
-    guardrail_results: List[GuardrailResultRead] = []
-    reviews: List[ReviewRead] = []
-    reports: List[ReportRead] = []
-    outcome_feedback: Optional[OutcomeFeedbackRead] = None
-    farmer_description_translated: Optional[str] = None
+    files: list[CaseFileRead] = []
+    observations: list[ObservationRead] = []
+    soil_results: list[SoilResultRead] = []
+    weather_snapshots: list[WeatherSnapshotRead] = []
+    recommendations: list[RecommendationRead] = []
+    guardrail_results: list[GuardrailResultRead] = []
+    reviews: list[ReviewRead] = []
+    reports: list[ReportRead] = []
+    outcome_feedback: OutcomeFeedbackRead | None = None
+    farmer_description_translated: str | None = None
 
     class Config:
         from_attributes = True
@@ -587,14 +588,14 @@ class MessageRead(BaseModel):
     id: int
     case_id: int
     sender_id: int
-    sender_name: Optional[str] = None
+    sender_name: str | None = None
     sender_role: str
     kind: str  # 'text', 'voice', 'decision', 'feedback'
     original_lang: str
-    original_text: Optional[str] = None
-    text: Optional[str] = None
+    original_text: str | None = None
+    text: str | None = None
     translated: bool = False
-    audio_url: Optional[str] = None
+    audio_url: str | None = None
     transcript_status: str  # 'none', 'pending', 'done', 'failed'
     created_at: datetime.datetime
 
@@ -607,7 +608,7 @@ class MessageRead(BaseModel):
 # -----------------------------
 class AdminAgronomistRead(BaseModel):
     id: int
-    name: Optional[str] = None
+    name: str | None = None
     username: str
     available: bool
     open_count: int
@@ -625,24 +626,24 @@ class AdminCaseRead(BaseModel):
     id: int
     case_number: str
     farmer_id: int
-    farmer_name: Optional[str] = None
+    farmer_name: str | None = None
     status: str
     crop: str
-    description: Optional[str] = None
-    assigned_agronomist_id: Optional[int] = None
-    assigned_agronomist_name: Optional[str] = None
-    assigned_at: Optional[datetime.datetime] = None
-    decision_note: Optional[str] = None
-    final_suggestion: Optional[str] = None
-    farmer_feedback_rating: Optional[int] = None
-    farmer_feedback_comment: Optional[str] = None
+    description: str | None = None
+    assigned_agronomist_id: int | None = None
+    assigned_agronomist_name: str | None = None
+    assigned_at: datetime.datetime | None = None
+    decision_note: str | None = None
+    final_suggestion: str | None = None
+    farmer_feedback_rating: int | None = None
+    farmer_feedback_comment: str | None = None
     reassign_count: int = 0
     created_at: datetime.datetime
 
 
 class AdminAgronomistUpdate(BaseModel):
-    max_open_cases: Optional[int] = None
-    available: Optional[bool] = None
+    max_open_cases: int | None = None
+    available: bool | None = None
 
 
 class AdminAssignIn(BaseModel):
@@ -655,13 +656,13 @@ class AdminCommunicationRead(BaseModel):
     case_number: str
     farmer_id: int
     farmer_name: str
-    agronomist_id: Optional[int] = None
-    agronomist_name: Optional[str] = None
+    agronomist_id: int | None = None
+    agronomist_name: str | None = None
     sender_role: str
     kind: str
-    original_text: Optional[str] = None
-    text: Optional[str] = None
-    audio_url: Optional[str] = None
+    original_text: str | None = None
+    text: str | None = None
+    audio_url: str | None = None
     created_at: datetime.datetime
 
 
@@ -671,11 +672,11 @@ class AdminFeedbackRead(BaseModel):
     case_number: str
     farmer_id: int
     farmer_name: str
-    agronomist_id: Optional[int] = None
-    agronomist_name: Optional[str] = None
+    agronomist_id: int | None = None
+    agronomist_name: str | None = None
     rating: int
-    comment: Optional[str] = None
-    comment_translated: Optional[str] = None
+    comment: str | None = None
+    comment_translated: str | None = None
     created_at: datetime.datetime
 
 
@@ -690,10 +691,10 @@ class NotificationRead(BaseModel):
     message: str
     channel: str = "in_app"
     status: str = "sent"
-    error: Optional[str] = None
+    error: str | None = None
     attempts: int = 1
     is_read: bool = False
-    case_id: Optional[int] = None
+    case_id: int | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -701,24 +702,24 @@ class NotificationRead(BaseModel):
 
 
 class NotificationPrefsUpdate(BaseModel):
-    channel_prefs: Optional[Dict[str, bool]] = None
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    full_name: Optional[str] = None
+    channel_prefs: dict[str, bool] | None = None
+    email: str | None = None
+    phone: str | None = None
+    full_name: str | None = None
 
 
 class UserProfileUpdate(BaseModel):
-    full_name: Optional[str] = None
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    language: Optional[str] = None
-    channel_prefs: Optional[Dict[str, bool]] = None
+    full_name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    language: str | None = None
+    channel_prefs: dict[str, bool] | None = None
 
 
 class OutcomeReportIn(BaseModel):
     followed_advice: bool
     outcome: str
-    comment: Optional[str] = None
+    comment: str | None = None
 
     @field_validator("outcome")
     @classmethod
@@ -731,16 +732,16 @@ class OutcomeReportIn(BaseModel):
 class AdminNotificationLogItem(BaseModel):
     id: int
     user_id: int
-    username: Optional[str] = None
+    username: str | None = None
     event: str
     title: str
     message: str
     channel: str
     status: str
-    error: Optional[str] = None
+    error: str | None = None
     attempts: int = 1
     is_read: bool = False
-    case_id: Optional[int] = None
+    case_id: int | None = None
     created_at: datetime.datetime
 
     class Config:
@@ -748,7 +749,7 @@ class AdminNotificationLogItem(BaseModel):
 
 
 class AdminNotificationLogResponse(BaseModel):
-    items: List[AdminNotificationLogItem]
+    items: list[AdminNotificationLogItem]
     total: int
     page: int
     page_size: int
@@ -760,9 +761,9 @@ class AdminNotificationTestIn(BaseModel):
 
 class PromptTemplateUpdate(BaseModel):
     template: str
-    title: Optional[str] = None
-    subtitle: Optional[str] = None
-    variables: Optional[List[str]] = None
+    title: str | None = None
+    subtitle: str | None = None
+    variables: list[str] | None = None
 
 
 class PromptTemplateRead(BaseModel):
@@ -771,9 +772,9 @@ class PromptTemplateRead(BaseModel):
     version: int = 1
     is_active: bool = True
     title: str
-    subtitle: Optional[str] = None
+    subtitle: str | None = None
     template: str
-    variables: Optional[List[str]] = None
+    variables: list[str] | None = None
     updated_at: datetime.datetime
 
     class Config:
@@ -797,18 +798,18 @@ class EvalOverviewRead(BaseModel):
     active_agronomists: int = 4
     computed_at: datetime.datetime = Field(default_factory=datetime.datetime.utcnow)
     # Extended benchmark fields
-    latest_run: Optional[Dict[str, Any]] = None
-    delta: Optional[Dict[str, str]] = None
-    radar_data: List[RadarMetric] = []
+    latest_run: dict[str, Any] | None = None
+    delta: dict[str, str] | None = None
+    radar_data: list[RadarMetric] = []
     status: str = "completed"
-    run_id: Optional[int] = None
+    run_id: int | None = None
 
 
 class EvalRunRequest(BaseModel):
     prompt_version: int = 1
     max_cases: int = 12
     resume: bool = False
-    run_id: Optional[int] = None
+    run_id: int | None = None
 
 
 class GuardrailSettingsUpdate(BaseModel):
@@ -822,9 +823,9 @@ class GuardrailSettingsUpdate(BaseModel):
 class WeatherAlertRead(BaseModel):
     id: int
     farm_id: int
-    farm_name: Optional[str] = None
-    field_id: Optional[int] = None
-    field_name: Optional[str] = None
+    farm_name: str | None = None
+    field_id: int | None = None
+    field_name: str | None = None
     source: str  # "weather" | "sensor"
     rule: str
     severity: str  # "info" | "warning" | "high"
@@ -832,10 +833,10 @@ class WeatherAlertRead(BaseModel):
     title: str
     message: str
     action: str
-    params: Optional[Dict[str, Any]] = None
+    params: dict[str, Any] | None = None
     created_at: datetime.datetime
-    notified_at: Optional[datetime.datetime] = None
-    read_at: Optional[datetime.datetime] = None
+    notified_at: datetime.datetime | None = None
+    read_at: datetime.datetime | None = None
     is_demo: bool = False
 
     class Config:
@@ -843,7 +844,7 @@ class WeatherAlertRead(BaseModel):
 
 
 class AlertsListResponse(BaseModel):
-    items: List[WeatherAlertRead]
+    items: list[WeatherAlertRead]
     total: int
     unread_count: int
     page: int
@@ -855,7 +856,7 @@ class AlertJobSummary(BaseModel):
     alerts_created: int
     failures: int
     farms_skipped: int
-    details: List[Dict[str, Any]] = []
+    details: list[dict[str, Any]] = []
 
 
 class ForecastDayItem(BaseModel):
@@ -871,14 +872,14 @@ class ForecastDayItem(BaseModel):
 class FarmForecastResponse(BaseModel):
     farm_id: int
     farm_name: str
-    field_id: Optional[int] = None
-    field_name: Optional[str] = None
+    field_id: int | None = None
+    field_name: str | None = None
     latitude: float
     longitude: float
     is_coarsened: bool
     timezone: str
     fetched_at: str
-    daily: List[ForecastDayItem]
+    daily: list[ForecastDayItem]
     active_alerts_count: int = 0
 
 
@@ -886,8 +887,8 @@ class FarmForecastResponse(BaseModel):
 # Analytics Schemas
 # -----------------------------
 class KpiItem(BaseModel):
-    value: Optional[Union[float, int]] = None
-    previous_value: Optional[Union[float, int]] = None
+    value: float | int | None = None
+    previous_value: float | int | None = None
 
 
 class CasePerDayItem(BaseModel):
@@ -924,8 +925,8 @@ class AgentStatItem(BaseModel):
     agronomist: str
     open: int
     reviewed: int
-    avg_hours_to_decision: Optional[float] = None
-    avg_rating: Optional[float] = None
+    avg_hours_to_decision: float | None = None
+    avg_rating: float | None = None
     timeout_count: int
     available: bool
 
@@ -957,20 +958,20 @@ class AdminAnalyticsResponse(BaseModel):
     to_date: str = Field(..., alias="to")
     previous_from: str
     previous_to: str
-    kpis: Dict[str, KpiItem]
-    cases_per_day: List[CasePerDayItem]
-    by_crop: List[ByCropItem]
-    by_issue_category: List[ByIssueCategoryItem]
-    status_funnel: List[FunnelStageItem]
+    kpis: dict[str, KpiItem]
+    cases_per_day: list[CasePerDayItem]
+    by_crop: list[ByCropItem]
+    by_issue_category: list[ByIssueCategoryItem]
+    status_funnel: list[FunnelStageItem]
     decision_mix: DecisionMix
-    ai_agreement_rate: Optional[float] = None
-    agent_stats: List[AgentStatItem]
-    language_mix: Dict[str, List[Dict[str, Any]]]
-    rating_distribution: List[RatingDistributionItem]
-    top_farms_by_cases: List[TopFarmItem]
-    response_time_buckets: Dict[str, int]
-    sensor_findings: List[SensorFindingItem]
-    alerts_by_rule: List[AlertByRuleItem]
+    ai_agreement_rate: float | None = None
+    agent_stats: list[AgentStatItem]
+    language_mix: dict[str, list[dict[str, Any]]]
+    rating_distribution: list[RatingDistributionItem]
+    top_farms_by_cases: list[TopFarmItem]
+    response_time_buckets: dict[str, int]
+    sensor_findings: list[SensorFindingItem]
+    alerts_by_rule: list[AlertByRuleItem]
 
     class Config:
         populate_by_name = True
@@ -992,7 +993,7 @@ class OutbreakRead(BaseModel):
     status: str  # open | resolved
     first_seen: datetime.datetime
     last_seen: datetime.datetime
-    resolved_at: Optional[datetime.datetime] = None
+    resolved_at: datetime.datetime | None = None
 
     class Config:
         from_attributes = True
@@ -1002,13 +1003,13 @@ class OutbreakCaseItem(BaseModel):
     id: int
     case_number: str
     crop: str
-    issue_category: Optional[str] = None
+    issue_category: str | None = None
     status: str
     created_at: datetime.datetime
-    farm_id: Optional[int] = None
-    farm_name: Optional[str] = None
-    lat: Optional[float] = None
-    lng: Optional[float] = None
+    farm_id: int | None = None
+    farm_name: str | None = None
+    lat: float | None = None
+    lng: float | None = None
 
     class Config:
         from_attributes = True
@@ -1017,9 +1018,9 @@ class OutbreakCaseItem(BaseModel):
 class OutbreakFarmItem(BaseModel):
     farm_id: int
     farm_name: str
-    operator_name: Optional[str] = None
-    lat: Optional[float] = None
-    lng: Optional[float] = None
+    operator_name: str | None = None
+    lat: float | None = None
+    lng: float | None = None
     case_count: int = 1
 
     class Config:
@@ -1027,8 +1028,8 @@ class OutbreakFarmItem(BaseModel):
 
 
 class OutbreakDetailRead(OutbreakRead):
-    cases: List[OutbreakCaseItem] = []
-    farms: List[OutbreakFarmItem] = []
+    cases: list[OutbreakCaseItem] = []
+    farms: list[OutbreakFarmItem] = []
 
     class Config:
         from_attributes = True
@@ -1041,11 +1042,11 @@ class AdminMapCaseItem(BaseModel):
     issue_category: str
     status: str
     date: datetime.datetime
-    farm_id: Optional[int] = None
-    farm_name: Optional[str] = None
+    farm_id: int | None = None
+    farm_name: str | None = None
     lat: float
     lng: float
-    outbreak_id: Optional[int] = None
+    outbreak_id: int | None = None
 
     class Config:
         from_attributes = True
@@ -1057,7 +1058,7 @@ class NearbyOutbreakAlert(BaseModel):
     crop: str
     severity: str
     radius_km: float
-    distance_km: Optional[float] = None
+    distance_km: float | None = None
     first_seen: datetime.datetime
     last_seen: datetime.datetime
     title: str
@@ -1074,7 +1075,7 @@ class NearbyOutbreakAlert(BaseModel):
 class AdminDemoStatusResponse(BaseModel):
     enabled: bool
     has_demo_data: bool
-    counts: Dict[str, int]
+    counts: dict[str, int]
 
 
 class AdminDemoLoadRequest(BaseModel):
@@ -1085,13 +1086,13 @@ class AdminDemoLoadRequest(BaseModel):
 class AdminDemoLoadResponse(BaseModel):
     success: bool
     message: str
-    counts: Dict[str, int]
+    counts: dict[str, int]
 
 
 class AdminDemoResetResponse(BaseModel):
     success: bool
     message: str
-    deleted: Dict[str, int]
+    deleted: dict[str, int]
 
 
 # -----------------------------
@@ -1104,7 +1105,7 @@ class AgronomistApplicationCreate(BaseModel):
     experience: str
     country_code: str = "+91"
     mobile_no: str
-    dob: Optional[str] = None
+    dob: str | None = None
 
 
 class AgronomistApplicationRead(BaseModel):
@@ -1115,13 +1116,13 @@ class AgronomistApplicationRead(BaseModel):
     experience: str
     country_code: str
     mobile_no: str
-    resume_path: Optional[str] = None
-    resume_filename: Optional[str] = None
-    dob: Optional[str] = None
+    resume_path: str | None = None
+    resume_filename: str | None = None
+    dob: str | None = None
     status: str
-    reviewed_by: Optional[int] = None
-    reviewed_at: Optional[datetime.datetime] = None
-    review_notes: Optional[str] = None
+    reviewed_by: int | None = None
+    reviewed_at: datetime.datetime | None = None
+    review_notes: str | None = None
     created_at: datetime.datetime
     updated_at: datetime.datetime
 
@@ -1131,5 +1132,5 @@ class AgronomistApplicationRead(BaseModel):
 
 class AgronomistApplicationAction(BaseModel):
     action: str = Field(..., description="'accept', 'hold', or 'reject'")
-    notes: Optional[str] = None
+    notes: str | None = None
 

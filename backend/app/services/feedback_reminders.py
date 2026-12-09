@@ -1,16 +1,16 @@
 import datetime
 import logging
-from typing import Optional
-from sqlalchemy.orm import Session
+
+from app.core.config import settings
 from app.models.models import Case, User
 from app.services.case_state import CaseState
 from app.services.notifications import notify
-from app.core.config import settings
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.reminders")
 
 
-def check_and_send_feedback_reminders(db: Session, now: Optional[datetime.datetime] = None) -> int:
+def check_and_send_feedback_reminders(db: Session, now: datetime.datetime | None = None) -> int:
     """
     Scans the database for delivered cases whose outcome feedback reminder is due.
     At most 2 reminders, 3 days apart.
@@ -44,9 +44,7 @@ def check_and_send_feedback_reminders(db: Session, now: Optional[datetime.dateti
         second_due = first_due + datetime.timedelta(days=3)
 
         should_send = False
-        if case.feedback_reminders_sent == 0 and now >= first_due:
-            should_send = True
-        elif case.feedback_reminders_sent == 1 and now >= second_due:
+        if case.feedback_reminders_sent == 0 and now >= first_due or case.feedback_reminders_sent == 1 and now >= second_due:
             should_send = True
 
         if should_send:

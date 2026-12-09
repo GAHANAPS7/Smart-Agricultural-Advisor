@@ -3,8 +3,8 @@ ChromaDB client wrapper stub for agronomic RAG document index.
 Provides index querying and document ingestion interface.
 """
 
-from typing import List, Dict, Any
 import logging
+from typing import Any
 
 logger = logging.getLogger("agriadvisor.chroma")
 
@@ -27,7 +27,7 @@ class ChromaDBClient:
             logger.warning(f"ChromaDB connection unavailable or running in stub mode: {e}")
             self._client = None
 
-    def query(self, query_texts: List[str], n_results: int = 4) -> List[Dict[str, Any]]:
+    def query(self, query_texts: list[str], n_results: int = 4) -> list[dict[str, Any]]:
         """
         Queries ChromaDB collection or returns mock semantic matches.
         """

@@ -1,13 +1,12 @@
 import datetime
 import logging
-from typing import List, Optional
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
-from app.models.models import Case, User, Assignment
+from app.core.config import settings
+from app.models.models import Assignment, Case, User
 from app.services.case_state import CaseState
 from app.services.notifications import notify
-from app.core.config import settings
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("agriadvisor.assignment")
 
@@ -28,9 +27,9 @@ def get_agronomist_open_count(db: Session, agronomist_id: int) -> int:
 def assign_case(
     case_id: int,
     db: Session,
-    exclude_ids: Optional[List[int]] = None,
+    exclude_ids: list[int] | None = None,
     reason: str = "auto",
-) -> Optional[User]:
+) -> User | None:
     """
     Assigns a case to an eligible agronomist in ONE transaction.
     1. Continuity: previous agronomist of farmer's most recent decided case.
@@ -61,7 +60,7 @@ def assign_case(
         pass
 
     all_agronomists = {u.id: u for u in agro_query.all()}
-    selected_agronomist: Optional[User] = None
+    selected_agronomist: User | None = None
     assigned_reason = reason
 
     # 1. Continuity check

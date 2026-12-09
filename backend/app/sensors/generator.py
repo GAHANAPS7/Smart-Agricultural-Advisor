@@ -1,20 +1,20 @@
+import datetime
 import io
 import math
 import random
-import datetime
-from typing import List, Dict, Any, Optional
+from typing import Any
+
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.pdfgen import canvas
 from reportlab.platypus import (
-    SimpleDocTemplate,
     Paragraph,
+    SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
 )
-from reportlab.pdfgen import canvas
-
 
 SIMULATED_RANGES = {
     "moisture": (15.0, 45.0),
@@ -33,8 +33,8 @@ def generate_sensor_readings(
     hours: int = 48,
     interval_minutes: int = 60,
     seed: int = 1,
-    start_time: Optional[datetime.datetime] = None,
-) -> List[Dict[str, Any]]:
+    start_time: datetime.datetime | None = None,
+) -> list[dict[str, Any]]:
     """
     Generates realistic simulated field sensor readings.
     Deterministic based on seed.
@@ -43,11 +43,11 @@ def generate_sensor_readings(
     scenario = (scenario or "healthy").lower().strip()
 
     if start_time is None:
-        end_time = datetime.datetime.now(datetime.timezone.utc).replace(second=0, microsecond=0)
+        end_time = datetime.datetime.now(datetime.UTC).replace(second=0, microsecond=0)
         start_time = end_time - datetime.timedelta(hours=hours)
 
     total_steps = max(1, int((hours * 60) / interval_minutes))
-    readings: List[Dict[str, Any]] = []
+    readings: list[dict[str, Any]] = []
 
     # Scenario parameters
     if scenario == "healthy":
@@ -216,10 +216,10 @@ class NumberedCanvas(canvas.Canvas):
 
 
 def build_sensor_pdf(
-    readings: List[Dict[str, Any]],
+    readings: list[dict[str, Any]],
     field_name: str = "North Field 1",
     sensor_kit_id: str = "AGRI-SN-8820",
-    report_date: Optional[str] = None,
+    report_date: str | None = None,
 ) -> bytes:
     """
     Renders sensor readings into an AgriAdvisor Field Sensor Report PDF.
@@ -348,7 +348,7 @@ def generate_sensor_pdf(
     seed: int = 1,
     field_name: str = "North Field 1",
     sensor_kit_id: str = "AGRI-SN-8820",
-    start_time: Optional[datetime.datetime] = None,
+    start_time: datetime.datetime | None = None,
 ) -> bytes:
     """Convenience generator combining data generation and PDF rendering."""
     readings = generate_sensor_readings(

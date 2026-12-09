@@ -6,12 +6,12 @@ Idempotent: inserts missing IDs only, never overwriting admin edits unless --for
 Usage:
     python -m scripts.seed_faq [--force]
 """
-import os
-import sys
-import json
 import argparse
 import datetime
-from typing import List, Dict, Any
+import json
+import os
+import sys
+from typing import Any
 
 # Ensure backend directory is in sys.path
 root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,10 +38,10 @@ def find_faq_json_path() -> str:
     raise FileNotFoundError("Could not find data/faq.json")
 
 
-def seed_faq_entries(db, force: bool = False) -> Dict[str, int]:
+def seed_faq_entries(db, force: bool = False) -> dict[str, int]:
     json_path = find_faq_json_path()
     with open(json_path, "r", encoding="utf-8") as f:
-        faqs: List[Dict[str, Any]] = json.load(f)
+        faqs: list[dict[str, Any]] = json.load(f)
 
     existing = {entry.id: entry for entry in db.query(FAQEntry).all()}
     inserted = 0

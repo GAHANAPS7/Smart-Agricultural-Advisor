@@ -1,20 +1,20 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status, Body
-from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.models import Notification, User
 from app.schemas.schemas import NotificationRead
-from app.api.deps import get_current_user
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
 
-@router.get("", response_model=List[NotificationRead])
+@router.get("", response_model=list[NotificationRead])
 def get_user_notifications(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    unread: Optional[bool] = Query(None),
-    channel: Optional[str] = Query(None),
+    unread: bool | None = Query(None),
+    channel: str | None = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -82,8 +82,9 @@ def send_user_test_notification(
     """
     import datetime
     import time
-    from app.services.notifications import dispatch_channel
+
     from app.core.config import settings
+    from app.services.notifications import dispatch_channel
 
     channel = (payload.get("channel") or "in_app").lower().strip()
     if channel not in ("email", "sms", "whatsapp", "in_app"):

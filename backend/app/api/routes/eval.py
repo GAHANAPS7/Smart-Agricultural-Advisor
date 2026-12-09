@@ -1,31 +1,30 @@
 import datetime
-from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
-from sqlalchemy.orm import Session
-from sqlalchemy import func
 
+from app.api.deps import require_role
 from app.core.database import get_db
 from app.models.models import (
     Case,
-    GuardrailResult,
-    Recommendation,
-    User,
-    EvalRun,
     EvalCaseResult,
-    Review,
+    EvalRun,
+    GuardrailResult,
     OutcomeFeedback,
+    Recommendation,
+    Review,
+    User,
 )
 from app.schemas.schemas import (
     EvalOverviewRead,
-    RadarMetric,
     EvalRunRequest,
+    RadarMetric,
 )
-from app.api.deps import require_role
 from app.services.eval_runner import (
-    run_evaluation_suite,
     _current_active_run_id,
     _eval_lock,
+    run_evaluation_suite,
 )
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/eval", tags=["Evaluation & Benchmarks"], dependencies=[Depends(require_role("admin"))])
 
@@ -139,8 +138,8 @@ def get_eval_overview(
             .first()
         )
 
-    delta_map: Dict[str, str] = {}
-    radar_data: List[RadarMetric] = []
+    delta_map: dict[str, str] = {}
+    radar_data: list[RadarMetric] = []
 
     if latest_run and latest_run.metrics:
         lm = latest_run.metrics
