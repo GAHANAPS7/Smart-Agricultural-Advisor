@@ -420,6 +420,7 @@ The system seeds the following pre-configured accounts for development and testi
 
 ---
 
+
 ## 8. End-to-End Demonstration Script
 
 Follow this walkthrough to experience the complete diagnostic lifecycle:
@@ -429,36 +430,46 @@ sequenceDiagram
     autonumber
     actor Farmer as Farmer (John)
     actor Agro as Agronomist (Sarah)
-    actor Admin as Admin (Admin)
+    actor Admin as Administrator
     participant API as Backend API
-    participant AI as Gemini 2.5 & Guardrails
+    participant AI as Gemini 2.5 and Guardrails
 
-    Note over Farmer,API: Step 1: Farmer Diagnostic Intake
-    Farmer->>API: Login as john / FarmPass123!
-    Farmer->>API: Create case: Corn V8, upload leaf photo, record voice note in English
-    Farmer->>API: Submit case (State: ANALYZING)
-    API->>AI: Extract visual observations & retrieve extension guidelines
-    AI-->>API: High uncertainty detected; Flagged for agronomist sign-off
-    API-->>Farmer: Status: PENDING_REVIEW (Assigned to Sarah)
+    Note over Farmer,API: Step 1 - Farmer Diagnostic Intake
+    Farmer->>API: Login as john
+    Farmer->>API: Create case for Corn V8
+    Farmer->>API: Upload leaf photo and voice note in English
+    Farmer->>API: Submit case with state ANALYZING
+    API->>AI: Extract visual observations and retrieve extension guidelines
+    AI-->>API: High uncertainty detected
+    API-->>API: Flag case for agronomist sign-off
+    API-->>Farmer: Status PENDING_REVIEW - Assigned to Sarah
 
-    Note over Agro,API: Step 2: Agronomist Review & Validation
-    Agro->>API: Login as sarah / AgroPass123!
-    Agro->>API: Open Review Queue (Case prioritized at top)
-    Agro->>API: Inspect leaf imagery, soil NPK readings, and RAG university citation
-    Agro->>API: Adjust nitrogen dose to 35 lb/ac and approve with advice notes
-    API-->>Agro: Review recorded (State: APPROVED -> DELIVERED)
+    Note over Agro,API: Step 2 - Agronomist Review and Validation
+    Agro->>API: Login as sarah
+    Agro->>API: Open review queue
+    Agro->>API: Inspect leaf imagery, soil NPK readings and university citation
+    Agro->>API: Adjust nitrogen dose to 35 lb per acre
+    Agro->>API: Approve with advice notes
+    API-->>Agro: Review recorded
+    API-->>API: State APPROVED then DELIVERED
 
-    Note over Farmer,API: Step 3: Farmer Receives Guidance
-    Farmer->>API: Receives decision notification
-    Farmer->>API: Downloads single-page PDF report; listens to audio guidance
-    Farmer->>API: Submits 5-star rating & outcome feedback (State: OUTCOME_REPORTED)
+    Note over Farmer,API: Step 3 - Farmer Receives Guidance
+    API-->>Farmer: Send decision notification
+    Farmer->>API: Download single-page PDF report
+    Farmer->>API: Listen to audio guidance
+    Farmer->>API: Submit 5-star rating and outcome feedback
+    API-->>Farmer: State OUTCOME_REPORTED
 
-    Note over Admin,API: Step 4: Administrator Oversight
-    Admin->>API: Login as admin / AdminPass123!
-    Admin->>API: Inspect Responsible AI safety counters (0 blocked leaks)
-    Admin->>API: Open Outbreak Map (View 25km cluster around Ames, Iowa)
+    Note over Admin,API: Step 4 - Administrator Oversight
+    Admin->>API: Login as admin
+    Admin->>API: Inspect Responsible AI safety counters
+    API-->>Admin: 0 blocked leaks
+    Admin->>API: Open outbreak map
+    API-->>Admin: Show 25km cluster around Ames, Iowa
     Admin->>API: Run Golden Set benchmark in Prompt Lab
+    API-->>Admin: Display benchmark results
 ```
+
 
 ### Detailed Walkthrough Steps:
 
